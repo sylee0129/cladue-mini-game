@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>농담곰 — 세상에서 제일 웃긴 곰</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --pink-light: #fde8ef;
+      --pink: #FFB3C6;
+      --pink-deep: #FF85A1;
+      --pink-btn: #ff6b90;
+      --cream: #fff5f7;
+      --dark: #2a1a20;
+      --gray: #7a5c65;
+      --radius: 20px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--cream);
+      color: var(--dark);
+      line-height: 1.6;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px 24px 40px;
+      background: linear-gradient(170deg, #fff0f4 0%, var(--cream) 60%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, #ffd6e2 0%, transparent 70%);
+      top: -100px; right: -100px;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .bear-wrap {
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      filter: drop-shadow(0 8px 24px rgba(255,107,144,.18));
+    }
+    .bear-wrap:hover { animation: wobble 0.5s ease; }
+
+    @keyframes wobble {
+      0%,100% { transform: rotate(0deg); }
+      20%     { transform: rotate(-6deg) scale(1.04); }
+      40%     { transform: rotate(5deg) scale(1.04); }
+      60%     { transform: rotate(-4deg); }
+      80%     { transform: rotate(3deg); }
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 7vw, 3.4rem);
+      font-weight: 700;
+      margin-top: 28px;
+      letter-spacing: -0.02em;
+      color: var(--dark);
+    }
+    .hero h1 span { color: var(--pink-btn); }
+
+    .hero p {
+      margin-top: 14px;
+      font-size: clamp(1rem, 3vw, 1.2rem);
+      font-weight: 300;
+      color: var(--gray);
+      max-width: 380px;
+    }
+
+    .hero-btn {
+      margin-top: 36px;
+      display: inline-block;
+      background: var(--pink-btn);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 500;
+      padding: 14px 36px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 4px 20px rgba(255,107,144,.35);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .hero-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(255,107,144,.45);
+    }
+
+    /* ── INTRO ── */
+    .intro {
+      padding: 80px 24px;
+      max-width: 680px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .section-label {
+      display: inline-block;
+      background: var(--pink-light);
+      color: var(--pink-btn);
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      padding: 5px 16px;
+      border-radius: 50px;
+      margin-bottom: 16px;
+    }
+
+    .intro h2 {
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      font-weight: 700;
+      margin-bottom: 20px;
+      letter-spacing: -0.01em;
+    }
+    .intro p {
+      font-size: 1.05rem;
+      color: var(--gray);
+      font-weight: 300;
+      line-height: 1.85;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 32px;
+    }
+    .tag {
+      background: #fff;
+      border: 1.5px solid var(--pink);
+      color: var(--pink-btn);
+      font-size: 0.9rem;
+      font-weight: 400;
+      padding: 7px 18px;
+      border-radius: 50px;
+    }
+
+    /* ── JOKES ── */
+    .jokes {
+      background: linear-gradient(160deg, #fde8ef 0%, #fff0f4 100%);
+      padding: 80px 24px;
+    }
+
+    .jokes-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .jokes-inner h2 {
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+    .jokes-inner > p {
+      color: var(--gray);
+      font-size: 0.95rem;
+      margin-bottom: 40px;
+    }
+
+    .joke-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .joke-card {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: left;
+      cursor: pointer;
+      border: 1.5px solid #fdd4df;
+      box-shadow: 0 2px 12px rgba(255,107,144,.08);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .joke-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255,107,144,.15);
+    }
+
+    .joke-q {
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: var(--dark);
+    }
+    .joke-q::before {
+      content: 'Q. ';
+      color: var(--pink-btn);
+      font-weight: 700;
+    }
+
+    .joke-a {
+      margin-top: 14px;
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--pink-btn);
+      display: none;
+      padding-top: 14px;
+      border-top: 1px dashed var(--pink);
+      animation: fadeIn 0.25s ease;
+    }
+    .joke-a::before {
+      content: 'A. ';
+      font-weight: 700;
+    }
+    .joke-card.open .joke-a { display: block; }
+
+    .hint {
+      font-size: 0.78rem;
+      color: #cba0ad;
+      margin-top: 10px;
+      text-align: right;
+    }
+    .joke-card.open .hint { display: none; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── CALCULATOR ── */
+    .calc-section {
+      padding: 80px 24px;
+      max-width: 680px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .calculator {
+      width: 320px;
+      margin: 40px auto 0;
+      background: #fff;
+      border: 1.5px solid #fdd4df;
+      border-radius: 24px;
+      box-shadow:
+        0 0 0 1px rgba(255,107,144,.04) inset,
+        0 16px 48px rgba(255,107,144,.12);
+      overflow: hidden;
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    .calc-display {
+      padding: 28px 24px 20px;
+      border-bottom: 1px solid #fde8ef;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      gap: 6px;
+      background: var(--cream);
+    }
+
+    .calc-expression {
+      font-size: 13px;
+      color: #cba0ad;
+      min-height: 18px;
+      letter-spacing: 0.02em;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .calc-result {
+      font-size: 40px;
+      font-weight: 300;
+      color: var(--dark);
+      letter-spacing: -0.02em;
+      line-height: 1;
+      word-break: break-all;
+      text-align: right;
+      transition: font-size 0.1s ease;
+    }
+    .calc-result.small  { font-size: 28px; }
+    .calc-result.xsmall { font-size: 20px; }
+
+    .calc-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: #fde8ef;
+    }
+
+    .calc-buttons button {
+      position: relative;
+      border: none;
+      background: #fff;
+      color: var(--dark);
+      font-size: 16px;
+      font-weight: 400;
+      font-family: inherit;
+      height: 72px;
+      cursor: pointer;
+      transition: background 0.1s ease, color 0.1s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .calc-buttons button:hover    { background: #fff8fa; }
+    .calc-buttons button:active   { background: #fde8ef; }
+    .calc-buttons button.span2    { grid-column: span 2; }
+
+    .calc-buttons button.c-fn {
+      color: var(--gray);
+      font-size: 15px;
+    }
+    .calc-buttons button.c-fn:hover { background: #fff0f4; color: var(--pink-btn); }
+
+    .calc-buttons button.c-op {
+      color: var(--pink-deep);
+      font-weight: 500;
+      font-size: 20px;
+    }
+    .calc-buttons button.c-op:hover  { background: #fff0f4; color: var(--pink-btn); }
+    .calc-buttons button.c-op:active { background: #fde8ef; }
+
+    .calc-buttons button.c-eq {
+      background: var(--pink-btn);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 500;
+    }
+    .calc-buttons button.c-eq:hover  { background: var(--pink-deep); }
+    .calc-buttons button.c-eq:active { background: #e05070; }
+
+    .calc-buttons button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(255,107,144,0.08) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .calc-buttons button:active::after { opacity: 1; }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 48px 24px;
+      font-size: 0.9rem;
+      color: #cba0ad;
+      font-weight: 300;
+    }
+    footer strong { color: var(--pink-btn); font-weight: 500; }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="bear-wrap" title="농담곰을 클릭해보세요!">
+      <!-- 농담곰 SVG — 레퍼런스 이미지 기반 아웃라인 스타일 -->
+      <svg width="220" height="260" viewBox="0 0 220 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- 왼쪽 귀 -->
+        <path d="M62 62 Q55 44 68 38 Q80 32 84 50" stroke="#2a1a20" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+        <!-- 오른쪽 귀 -->
+        <path d="M148 55 Q152 38 163 40 Q174 43 168 60" stroke="#2a1a20" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+
+        <!-- 몸통 (크고 둥근 타원) -->
+        <ellipse cx="112" cy="148" rx="80" ry="88" fill="white" stroke="#2a1a20" stroke-width="2.8"/>
+
+        <!-- 왼쪽 사선 빗금 (스티치 마크) — 농담곰 특징 -->
+        <line x1="38" y1="108" x2="55" y2="100" stroke="#2a1a20" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="34" y1="122" x2="53" y2="113" stroke="#2a1a20" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="32" y1="136" x2="51" y2="127" stroke="#2a1a20" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="32" y1="150" x2="50" y2="141" stroke="#2a1a20" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="33" y1="164" x2="51" y2="155" stroke="#2a1a20" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="36" y1="178" x2="53" y2="169" stroke="#2a1a20" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="40" y1="192" x2="56" y2="183" stroke="#2a1a20" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="46" y1="205" x2="60" y2="197" stroke="#2a1a20" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- 수직 기준선 (빗금 왼쪽 끝을 잇는 세로선) -->
+        <path d="M40 106 Q34 155 48 207" stroke="#2a1a20" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+
+        <!-- 눈 -->
+        <circle cx="96" cy="128" r="3.5" fill="#2a1a20"/>
+        <circle cx="128" cy="128" r="3.5" fill="#2a1a20"/>
+
+        <!-- 코 -->
+        <ellipse cx="112" cy="143" rx="5" ry="3.5" fill="#2a1a20"/>
+
+        <!-- 입 (살짝 웃는 입) -->
+        <path d="M102 154 Q112 163 122 154" stroke="#2a1a20" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+
+        <!-- 왼쪽 팔 (짧고 뭉툭) -->
+        <path d="M48 195 Q38 210 44 228 Q50 240 62 235" stroke="#2a1a20" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+
+        <!-- 오른쪽 팔 (짧고 뭉툭) -->
+        <path d="M172 195 Q182 210 178 228 Q173 240 162 236" stroke="#2a1a20" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+
+        <!-- 왼쪽 다리 -->
+        <path d="M82 230 Q78 248 86 255 Q94 260 100 252" stroke="#2a1a20" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+
+        <!-- 오른쪽 다리 -->
+        <path d="M138 230 Q142 248 136 255 Q128 260 122 252" stroke="#2a1a20" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+      </svg>
+    </div>
+
+    <h1>안녕, 나는 <span>농담곰</span>이야</h1>
+    <p>세상에서 제일 웃긴 곰 🐻<br/>나의 농담을 들어볼래?</p>
+    <a href="#jokes" class="hero-btn">농담 보러 가기</a>
+  </section>
+
+  <!-- INTRO -->
+  <section class="intro">
+    <span class="section-label">WHO IS 농담곰?</span>
+    <h2>저는요, 농담곰이에요 🐾</h2>
+    <p>
+      어느 날 갑자기 나타난 정체불명의 곰.<br/>
+      좋아하는 것은 <strong>말장난</strong>과 <strong>아재개그</strong>,<br/>
+      싫어하는 것은 웃기지 않은 농담.<br/>
+      옆구리의 빗금은 훈장이에요. 이유는 말 못 해요.
+    </p>
+    <div class="tags">
+      <span class="tag"># 아재개그 장인</span>
+      <span class="tag"># 무표정 특기</span>
+      <span class="tag"># 옆구리 빗금</span>
+      <span class="tag"># 귀여운 척</span>
+    </div>
+  </section>
+
+  <!-- JOKES -->
+  <section class="jokes" id="jokes">
+    <div class="jokes-inner">
+      <span class="section-label">JOKES</span>
+      <h2>농담곰의 명언 모음 😏</h2>
+      <p>카드를 클릭하면 정답이 나와요</p>
+
+      <div class="joke-grid">
+        <div class="joke-card">
+          <div class="joke-q">자전거는 왜 혼자 서 있지 못할까?</div>
+          <div class="joke-a">두 발(투 발)이 없어서!</div>
+          <div class="hint">👆 탭해서 정답 확인</div>
+        </div>
+        <div class="joke-card">
+          <div class="joke-q">세상에서 가장 빠른 닭은?</div>
+          <div class="joke-a">후라이드 치킨! (후라이 → 날다)</div>
+          <div class="hint">👆 탭해서 정답 확인</div>
+        </div>
+        <div class="joke-card">
+          <div class="joke-q">곰이 비를 맞으면 뭐가 될까?</div>
+          <div class="joke-a">불곰! (불 = 젖은 것의 반대... 가 아니라 비가 내리면 물곰? 아니 불곰이라고!)</div>
+          <div class="hint">👆 탭해서 정답 확인</div>
+        </div>
+        <div class="joke-card">
+          <div class="joke-q">냉장고가 웃으면?</div>
+          <div class="joke-a">냉장고가 빵 터진다!</div>
+          <div class="hint">👆 탭해서 정답 확인</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALCULATOR -->
+  <section class="calc-section">
+    <span class="section-label">CALCULATOR</span>
+    <h2 style="font-size:clamp(1.5rem,5vw,2rem);font-weight:700;letter-spacing:-0.01em;margin-bottom:8px;">농담곰 계산기 🧮</h2>
+    <p style="color:var(--gray);font-size:0.95rem;">농담도 계산도 다 해줌</p>
+
+    <div class="calculator">
+      <div class="calc-display">
+        <div class="calc-expression" id="calc-expr"></div>
+        <div class="calc-result"    id="calc-res">0</div>
+      </div>
+      <div class="calc-buttons">
+        <button class="c-fn"  data-ca="clear">AC</button>
+        <button class="c-fn"  data-ca="sign">+/−</button>
+        <button class="c-fn"  data-ca="percent">%</button>
+        <button class="c-op"  data-ca="op" data-cv="÷">÷</button>
+
+        <button data-ca="digit" data-cv="7">7</button>
+        <button data-ca="digit" data-cv="8">8</button>
+        <button data-ca="digit" data-cv="9">9</button>
+        <button class="c-op"  data-ca="op" data-cv="×">×</button>
+
+        <button data-ca="digit" data-cv="4">4</button>
+        <button data-ca="digit" data-cv="5">5</button>
+        <button data-ca="digit" data-cv="6">6</button>
+        <button class="c-op"  data-ca="op" data-cv="−">−</button>
+
+        <button data-ca="digit" data-cv="1">1</button>
+        <button data-ca="digit" data-cv="2">2</button>
+        <button data-ca="digit" data-cv="3">3</button>
+        <button class="c-op"  data-ca="op" data-cv="+">+</button>
+
+        <button class="span2" data-ca="digit" data-cv="0">0</button>
+        <button data-ca="decimal">.</button>
+        <button class="c-eq"  data-ca="equals">=</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>© 2026 <strong>농담곰</strong> — 웃음은 공짜입니다 🐻</p>
+    <p style="margin-top:6px;">근데 왜 안 웃어요?</p>
+  </footer>
+
+  <script>
+    // 농담 카드 토글
+    document.querySelectorAll('.joke-card').forEach(card => {
+      card.addEventListener('click', () => card.classList.toggle('open'));
+    });
+
+    // 계산기
+    (function () {
+      const res  = document.getElementById('calc-res');
+      const expr = document.getElementById('calc-expr');
+      let cur = '0', prev = null, op = null, resetNext = false;
+
+      function fmt(s) {
+        if (s === 'Error') return s;
+        const [i, d] = s.split('.');
+        const f = Number(i).toLocaleString('en-US');
+        return d !== undefined ? `${f}.${d}` : f;
+      }
+      function sanitize(v) {
+        if (v === 'Error') return v;
+        const n = parseFloat(v);
+        if (!isFinite(n)) return 'Error';
+        return parseFloat(n.toPrecision(12)).toString();
+      }
+      function compute(a, o, b) {
+        a = parseFloat(a); b = parseFloat(b);
+        if (o === '+') return a + b;
+        if (o === '−') return a - b;
+        if (o === '×') return a * b;
+        if (o === '÷') return b === 0 ? 'Error' : a / b;
+      }
+      function render() {
+        res.textContent = fmt(cur);
+        res.className = 'calc-result';
+        if (cur.length > 12) res.classList.add('xsmall');
+        else if (cur.length > 9) res.classList.add('small');
+      }
+
+      document.querySelector('.calc-buttons').addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const { ca, cv } = btn.dataset;
+
+        if (ca === 'digit') {
+          if (cur === '0' || resetNext) { cur = cv; resetNext = false; }
+          else { if (cur.length >= 15) return; cur += cv; }
+        } else if (ca === 'decimal') {
+          if (resetNext) { cur = '0.'; resetNext = false; return; }
+          if (!cur.includes('.')) cur += '.';
+        } else if (ca === 'clear') {
+          cur = '0'; prev = null; op = null; expr.textContent = '';
+        } else if (ca === 'sign') {
+          if (cur !== '0') cur = (parseFloat(cur) * -1).toString();
+        } else if (ca === 'percent') {
+          cur = (parseFloat(cur) / 100).toString();
+        } else if (ca === 'op') {
+          if (op && !resetNext) {
+            cur = sanitize(compute(prev, op, cur).toString());
+            prev = null; op = null; resetNext = true;
+          }
+          if (!resetNext || prev === null) prev = cur;
+          op = cv;
+          expr.textContent = `${fmt(prev)} ${op}`;
+          resetNext = true;
+        } else if (ca === 'equals') {
+          if (!op) return;
+          const r = sanitize(compute(prev, op, cur).toString());
+          expr.textContent = `${fmt(prev)} ${op} ${fmt(cur)} =`;
+          cur = r; prev = null; op = null; resetNext = true;
+        }
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
