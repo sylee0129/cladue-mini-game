@@ -12,7 +12,7 @@ app.use(express.static(path.join(__dirname)));
 app.get('/health', (_, res) => res.json({ status: 'ok' }));
 
 const httpServer = app.listen(PORT, () => {
-  console.log('\n🎮 귀여운 오목 서버 실행 중!');
+  console.log('\n🎮 게임 서버 실행 중!');
   console.log(`   게임:     http://localhost:${PORT}/gomoku.html`);
   console.log(`   PeerJS:   http://localhost:${PORT}/peerjs`);
   console.log(`   상태확인: http://localhost:${PORT}/health\n`);
