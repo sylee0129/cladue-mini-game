@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>귀여운 오목</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #f0f4f8;
+      color: #2d3748;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── 공통 화면 ── */
+    .screen { display: none; flex-direction: column; align-items: center; width: 100%; }
+    .screen.active { display: flex; }
+
+    h1 { margin: 28px 0 6px; font-size: 2.2rem; color: #2d3748; }
+    .subtitle { color: #718096; font-size: 0.95rem; margin-bottom: 28px; }
+
+    /* ── 모드 선택 ── */
+    #screen-mode { justify-content: center; min-height: 100vh; }
+    .mode-cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+    .mode-card {
+      background: #fff;
+      border: 2px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 32px 36px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+      width: 200px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+    }
+    .mode-card:hover { border-color: #4299e1; box-shadow: 0 6px 20px rgba(66,153,225,0.18); transform: translateY(-2px); }
+    .mode-card .icon { font-size: 3rem; margin-bottom: 12px; }
+    .mode-card h2 { font-size: 1.1rem; color: #2d3748; margin-bottom: 6px; }
+    .mode-card p { font-size: 0.8rem; color: #718096; line-height: 1.5; }
+
+    /* ── 방 설정 ── */
+    #screen-room { justify-content: center; min-height: 100vh; gap: 16px; }
+    .room-box {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 32px 40px;
+      text-align: center;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    .room-box h2 { margin-bottom: 20px; font-size: 1.3rem; }
+    .room-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    #room-code-display {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: #4299e1;
+      background: #ebf8ff;
+      border-radius: 10px;
+      padding: 10px 24px;
+      display: inline-block;
+      margin: 12px 0;
+      font-family: monospace;
+    }
+    #join-input {
+      font-size: 1.6rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.15em;
+      width: 200px;
+      padding: 10px 16px;
+      border: 2px solid #cbd5e0;
+      border-radius: 10px;
+      outline: none;
+      font-family: monospace;
+      text-transform: uppercase;
+      background: #f7fafc;
+    }
+    #join-input:focus { border-color: #4299e1; }
+    .status-dot {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #f6ad55;
+      margin-right: 6px;
+      animation: pulse 1.2s infinite;
+    }
+    .status-dot.connected { background: #48bb78; animation: none; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+    /* ── 게임 화면 ── */
+    #screen-game { padding-bottom: 20px; }
+
+    /* 온라인 상태 배너 */
+    #online-banner {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 16px;
+      font-size: 0.82rem;
+      color: #4a5568;
+      margin-bottom: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    #online-banner.show { display: flex; }
+
+    /* 점수판 */
+    #series-bar {
+      display: flex; gap: 28px; align-items: center;
+      background: #fff; border: 1px solid #cbd5e0;
+      border-radius: 12px; padding: 10px 28px; margin: 8px 0;
+      font-size: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .player-score { text-align: center; }
+    .player-score span.pname { font-size: 0.82rem; color: #718096; display: block; }
+    .player-score span.wins { font-size: 2rem; font-weight: 700; color: #2d3748; }
+    #series-bar .vs { font-size: 1.1rem; color: #a0aec0; }
+    #game-label { font-size: 0.85rem; color: #718096; text-align: center; margin-bottom: 6px; letter-spacing: 0.08em; }
+
+    /* 돌 테마 */
+    #stone-picker {
+      display: flex; gap: 12px; align-items: center;
+      margin: 6px 0 12px; flex-wrap: wrap; justify-content: center;
+    }
+    #stone-picker label { font-size: 0.82rem; color: #718096; margin-right: 2px; }
+    .stone-option {
+      cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; gap: 4px; padding: 5px 9px;
+      border-radius: 10px; border: 2px solid transparent;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .stone-option:hover { background: #e2e8f0; }
+    .stone-option.selected { border-color: #4299e1; background: #ebf8ff; }
+    .stone-option span { font-size: 0.68rem; color: #718096; }
+    .stone-preview { width: 38px; height: 38px; }
+
+    /* 턴 표시 */
+    #turn-info {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.95rem; margin-bottom: 8px; min-height: 28px; color: #2d3748;
+    }
+    #turn-stone-preview { width: 26px; height: 26px; }
+
+    /* 캔버스 */
+    #board-wrap { position: relative; box-shadow: 0 4px 20px rgba(0,0,0,0.12); border-radius: 8px; }
+    #board { display: block; cursor: crosshair; border-radius: 8px; }
+
+    /* 버튼 */
+    .btn {
+      padding: 8px 20px; border: none; border-radius: 8px;
+      font-size: 0.88rem; cursor: pointer; font-weight: 600;
+      transition: background 0.15s, transform 0.1s; margin: 4px;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: #38a169; color: #fff; }
+    .btn-primary:hover { background: #2f855a; }
+    .btn-secondary { background: #fff; color: #4a5568; border: 1px solid #cbd5e0; }
+    .btn-secondary:hover { background: #edf2f7; }
+    .btn-blue { background: #4299e1; color: #fff; }
+    .btn-blue:hover { background: #3182ce; }
+    .btn-danger { background: #fff; color: #e53e3e; border: 1px solid #fed7d7; }
+    .btn-danger:hover { background: #fff5f5; }
+
+    #controls { margin: 10px 0 4px; display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; }
+
+    /* 오버레이 */
+    #overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.42); z-index: 100;
+      align-items: center; justify-content: center;
+    }
+    #overlay.show { display: flex; }
+    #overlay-box {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 18px;
+      padding: 36px 48px; text-align: center; max-width: 380px; width: 90%;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15); color: #2d3748;
+    }
+    #overlay-box h2 { font-size: 1.8rem; margin-bottom: 8px; }
+    #overlay-box p { color: #718096; margin-bottom: 22px; font-size: 0.95rem; white-space: pre-line; }
+    #overlay-stone { width: 64px; height: 64px; margin: 0 auto 16px; display: block; }
+    .overlay-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+    footer { margin: 14px 0 10px; font-size: 0.76rem; color: #a0aec0; }
+
+    /* ── 타이머 ── */
+    #turn-info { justify-content: center; }
+    #timer-wrap { margin-left: 12px; }
+    #timer-ring { position: relative; width: 40px; height: 40px; flex-shrink: 0; }
+    #timer-ring svg { transform: rotate(-90deg); }
+    #timer-ring circle { fill: none; stroke-width: 3.5; }
+    #timer-ring .bg { stroke: #e2e8f0; }
+    #timer-ring .fg { stroke: #4299e1; stroke-linecap: round; transition: stroke-dashoffset 0.9s linear, stroke 0.3s; }
+    #timer-ring .fg.warn { stroke: #e53e3e; }
+    #timer-num {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      font-size: 0.82rem; font-weight: 700; color: #4a5568;
+    }
+    #timer-num.warn { color: #e53e3e; }
+
+    /* ── 채팅 ── */
+    #chat-panel {
+      display: none; flex-direction: column;
+      width: 570px; max-width: 96vw;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+      margin-top: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); overflow: hidden;
+    }
+    #chat-panel.show { display: flex; }
+    #chat-header { padding: 7px 14px; background: #f7fafc; border-bottom: 1px solid #e2e8f0; font-size: 0.8rem; font-weight: 600; color: #718096; }
+    #chat-messages { max-height: 150px; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
+    .chat-msg { display: flex; flex-direction: column; max-width: 78%; }
+    .chat-msg.mine { align-self: flex-end; align-items: flex-end; }
+    .chat-msg.theirs { align-self: flex-start; }
+    .chat-msg.system { align-self: center; }
+    .chat-bubble { padding: 5px 10px; border-radius: 10px; font-size: 0.84rem; line-height: 1.4; word-break: break-word; }
+    .chat-msg.mine .chat-bubble { background: #4299e1; color: #fff; border-radius: 10px 10px 2px 10px; }
+    .chat-msg.theirs .chat-bubble { background: #edf2f7; color: #2d3748; border-radius: 10px 10px 10px 2px; }
+    .chat-msg.system .chat-bubble { color: #a0aec0; font-size: 0.76rem; font-style: italic; }
+    #chat-input-row { display: flex; border-top: 1px solid #e2e8f0; }
+    #chat-input { flex: 1; padding: 8px 12px; border: none; outline: none; font-size: 0.87rem; }
+    #chat-send { padding: 0 16px; background: #4299e1; color: #fff; border: none; cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+    #chat-send:hover { background: #3182ce; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     화면 1: 모드 선택
+══════════════════════════════════════ -->
+<div id="screen-mode" class="screen active">
+  <h1>🎮 귀여운 오목</h1>
+  <p class="subtitle">5판 3승제 · 아름다운 바둑돌 테마 선택 가능</p>
+  <div class="mode-cards">
+    <div class="mode-card" onclick="startAIMode()">
+      <div class="icon">🤖</div>
+      <h2>1인 모드</h2>
+      <p>AI와 대결<br/>흑돌로 먼저 시작</p>
+    </div>
+    <div class="mode-card" onclick="showRoomScreen()">
+      <div class="icon">🌐</div>
+      <h2>2인 온라인</h2>
+      <p>방 코드로 친구와<br/>실시간 대전</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     화면 2: 방 설정 (온라인)
+══════════════════════════════════════ -->
+<div id="screen-room" class="screen">
+  <h1>🌐 온라인 대전</h1>
+  <p class="subtitle">방을 만들거나 코드로 참가하세요</p>
+
+  <!-- 초기: 방 만들기 / 참가 선택 -->
+  <div id="room-initial" class="room-box">
+    <h2>어떻게 할까요?</h2>
+    <div class="room-actions">
+      <button class="btn btn-blue" onclick="createRoom()">🏠 방 만들기</button>
+      <button class="btn btn-secondary" onclick="showJoinUI()">🔑 방 참가</button>
+    </div>
+    <br/>
+    <button class="btn btn-secondary" onclick="showScreen('screen-mode')">← 뒤로</button>
+  </div>
+
+  <!-- 방 만든 후: 코드 보여주며 대기 -->
+  <div id="room-hosting" class="room-box" style="display:none">
+    <h2>방이 만들어졌어요!</h2>
+    <p style="color:#718096;font-size:0.88rem;margin-bottom:6px">이 코드를 친구에게 알려주세요</p>
+    <div id="room-code-display">——</div>
+    <p style="margin-top:12px;font-size:0.9rem">
+      <span class="status-dot" id="host-dot"></span>
+      <span id="host-status">상대방을 기다리는 중...</span>
+    </p>
+    <br/>
+    <button class="btn btn-secondary" onclick="cancelRoom()">취소</button>
+  </div>
+
+  <!-- 참가 UI: 코드 입력 -->
+  <div id="room-joining" class="room-box" style="display:none">
+    <h2>방 코드 입력</h2>
+    <input id="join-input" maxlength="6" placeholder="XXXXXX"
+           oninput="this.value=this.value.toUpperCase()" />
+    <br/><br/>
+    <div class="room-actions">
+      <button class="btn btn-blue" onclick="joinRoom()">참가하기</button>
+      <button class="btn btn-secondary" onclick="showScreen('screen-mode')">← 뒤로</button>
+    </div>
+    <p id="join-error" style="color:#e53e3e;font-size:0.85rem;margin-top:10px;display:none"></p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     화면 3: 게임
+══════════════════════════════════════ -->
+<div id="screen-game" class="screen">
+  <h1 style="margin-top:16px;font-size:1.6rem">🎮 귀여운 오목</h1>
+
+  <!-- 온라인 연결 상태 -->
+  <div id="online-banner">
+    <span class="status-dot connected"></span>
+    <span id="banner-text">온라인 대전 중</span>
+    <span style="margin-left:auto;font-size:0.78rem;color:#a0aec0" id="my-color-badge"></span>
+  </div>
+
+  <!-- 시리즈 점수 -->
+  <div id="series-bar">
+    <div class="player-score">
+      <span class="pname" id="p1-name">흑돌</span>
+      <span class="wins" id="black-wins">0</span>
+    </div>
+    <div class="vs">VS</div>
+    <div class="player-score">
+      <span class="pname" id="p2-name">백돌</span>
+      <span class="wins" id="white-wins">0</span>
+    </div>
+  </div>
+  <div id="game-label">5판 3승제 — 제 <span id="cur-game">1</span>판</div>
+
+  <!-- 돌 테마 선택 -->
+  <div id="stone-picker"><label>돌 테마:</label></div>
+
+  <!-- 현재 턴 + 타이머 -->
+  <div id="turn-info">
+    <canvas id="turn-stone-preview" width="26" height="26"></canvas>
+    <span id="turn-text">흑돌 차례</span>
+    <div id="timer-wrap">
+      <div id="timer-ring">
+        <svg viewBox="0 0 36 36" width="40" height="40">
+          <circle class="bg" cx="18" cy="18" r="15.9"/>
+          <circle class="fg" id="timer-arc" cx="18" cy="18" r="15.9"/>
+        </svg>
+        <span id="timer-num">30</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 게임판 -->
+  <div id="board-wrap">
+    <canvas id="board" width="570" height="570"></canvas>
+  </div>
+
+  <div id="controls">
+    <button class="btn btn-secondary" id="undo-btn" onclick="undoMove()">↩ 무르기</button>
+    <button class="btn btn-secondary" onclick="resetGame()">새 게임</button>
+    <button class="btn btn-danger" onclick="leaveGame()">← 나가기</button>
+  </div>
+
+  <!-- 채팅 (온라인 모드에서만 표시) -->
+  <div id="chat-panel">
+    <div id="chat-header">💬 채팅</div>
+    <div id="chat-messages"></div>
+    <div id="chat-input-row">
+      <input id="chat-input" placeholder="메시지 입력..." maxlength="100" />
+      <button id="chat-send" onclick="sendChat()">전송</button>
+    </div>
+  </div>
+</div>
+
+<!-- 승리 오버레이 -->
+<div id="overlay">
+  <div id="overlay-box">
+    <canvas id="overlay-stone" width="64" height="64"></canvas>
+    <h2 id="overlay-title"></h2>
+    <p id="overlay-desc"></p>
+    <div class="overlay-btns">
+      <button class="btn btn-primary" id="overlay-next-btn" style="display:none"></button>
+      <button class="btn btn-secondary" id="overlay-leave-btn" onclick="leaveGame()">나가기</button>
+    </div>
+  </div>
+</div>
+
+<footer>클릭 또는 마우스 호버로 미리보기 · 5목이 되면 승리</footer>
+
+<script>
+// ══════════════════════════════════════════════
+//  돌 테마 (5가지)
+// ══════════════════════════════════════════════
+const THEMES = [
+  {
+    id: 'classic', name: '클래식',
+    drawBlack(ctx, x, y, r) {
+      const g = ctx.createRadialGradient(x-r*.3, y-r*.3, r*.05, x, y, r);
+      g.addColorStop(0,'#888'); g.addColorStop(.35,'#222'); g.addColorStop(1,'#000');
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.strokeStyle='#000'; ctx.lineWidth=1; ctx.stroke();
+    },
+    drawWhite(ctx, x, y, r) {
+      const g = ctx.createRadialGradient(x-r*.3, y-r*.3, r*.05, x, y, r);
+      g.addColorStop(0,'#fff'); g.addColorStop(.5,'#ddd'); g.addColorStop(1,'#aaa');
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.strokeStyle='#999'; ctx.lineWidth=1; ctx.stroke();
+    }
+  },
+  {
+    id: 'star', name: '별빛',
+    drawBlack(ctx, x, y, r) {
+      ctx.save(); ctx.translate(x,y);
+      const g=ctx.createRadialGradient(0,0,0,0,0,r);
+      g.addColorStop(0,'#c084fc'); g.addColorStop(1,'#7c3aed');
+      ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font=`${r*1.1}px serif`;
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('★',0,1);
+      ctx.restore();
+    },
+    drawWhite(ctx, x, y, r) {
+      ctx.save(); ctx.translate(x,y);
+      const g=ctx.createRadialGradient(0,0,0,0,0,r);
+      g.addColorStop(0,'#fde68a'); g.addColorStop(1,'#f59e0b');
+      ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.9)'; ctx.font=`${r*1.1}px serif`;
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('☆',0,1);
+      ctx.restore();
+    }
+  },
+  {
+    id: 'cat', name: '고양이',
+    drawBlack(ctx, x, y, r) {
+      ctx.save(); ctx.translate(x,y);
+      ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2);
+      ctx.fillStyle='#1f2937'; ctx.fill(); ctx.strokeStyle='#374151'; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillStyle='#1f2937';
+      ctx.beginPath(); ctx.moveTo(-r*.55,-r*.65); ctx.lineTo(-r*.85,-r*1.15); ctx.lineTo(-r*.1,-r*.85); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(r*.55,-r*.65); ctx.lineTo(r*.85,-r*1.15); ctx.lineTo(r*.1,-r*.85); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#f9a8d4';
+      ctx.beginPath(); ctx.moveTo(-r*.55,-r*.7); ctx.lineTo(-r*.78,-r*1.05); ctx.lineTo(-r*.2,-r*.88); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(r*.55,-r*.7); ctx.lineTo(r*.78,-r*1.05); ctx.lineTo(r*.2,-r*.88); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#34d399';
+      ctx.beginPath(); ctx.ellipse(-r*.28,-r*.1,r*.16,r*.2,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(r*.28,-r*.1,r*.16,r*.2,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#000';
+      ctx.beginPath(); ctx.ellipse(-r*.28,-r*.1,r*.06,r*.16,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(r*.28,-r*.1,r*.06,r*.16,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#f9a8d4'; ctx.beginPath(); ctx.arc(0,r*.15,r*.1,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#f9a8d4'; ctx.lineWidth=r*.06;
+      ctx.beginPath(); ctx.moveTo(0,r*.25); ctx.lineTo(-r*.2,r*.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,r*.25); ctx.lineTo(r*.2,r*.4); ctx.stroke();
+      ctx.restore();
+    },
+    drawWhite(ctx, x, y, r) {
+      ctx.save(); ctx.translate(x,y);
+      ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2);
+      ctx.fillStyle='#f9fafb'; ctx.fill(); ctx.strokeStyle='#d1d5db'; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillStyle='#f9fafb';
+      ctx.beginPath(); ctx.moveTo(-r*.55,-r*.65); ctx.lineTo(-r*.85,-r*1.15); ctx.lineTo(-r*.1,-r*.85); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='#d1d5db'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(-r*.55,-r*.65); ctx.lineTo(-r*.85,-r*1.15); ctx.lineTo(-r*.1,-r*.85); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r*.55,-r*.65); ctx.lineTo(r*.85,-r*1.15); ctx.lineTo(r*.1,-r*.85); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#fda4af';
+      ctx.beginPath(); ctx.moveTo(-r*.55,-r*.7); ctx.lineTo(-r*.78,-r*1.05); ctx.lineTo(-r*.2,-r*.88); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(r*.55,-r*.7); ctx.lineTo(r*.78,-r*1.05); ctx.lineTo(r*.2,-r*.88); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#3b82f6';
+      ctx.beginPath(); ctx.ellipse(-r*.28,-r*.1,r*.16,r*.2,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(r*.28,-r*.1,r*.16,r*.2,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#000';
+      ctx.beginPath(); ctx.ellipse(-r*.28,-r*.1,r*.06,r*.16,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(r*.28,-r*.1,r*.06,r*.16,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#fda4af'; ctx.beginPath(); ctx.arc(0,r*.15,r*.1,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#fda4af'; ctx.lineWidth=r*.06;
+      ctx.beginPath(); ctx.moveTo(0,r*.25); ctx.lineTo(-r*.2,r*.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,r*.25); ctx.lineTo(r*.2,r*.4); ctx.stroke();
+      ctx.restore();
+    }
+  },
+  {
+    id: 'flower', name: '꽃잎',
+    drawBlack(ctx, x, y, r) {
+      ctx.save(); ctx.translate(x,y);
+      const g=ctx.createRadialGradient(0,0,0,0,0,r);
+      g.addColorStop(0,'#f472b6'); g.addColorStop(1,'#be185d');
+      ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.35)';
+      for(let i=0;i<5;i++){ctx.save();ctx.rotate(i*Math.PI*2/5);ctx.beginPath();ctx.ellipse(0,-r*.52,r*.18,r*.3,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+      ctx.fillStyle='#fde68a'; ctx.beginPath(); ctx.arc(0,0,r*.25,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    },
+    drawWhite(ctx, x, y, r) {
+      ctx.save(); ctx.translate(x,y);
+      const g=ctx.createRadialGradient(0,0,0,0,0,r);
+      g.addColorStop(0,'#a7f3d0'); g.addColorStop(1,'#059669');
+      ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.35)';
+      for(let i=0;i<5;i++){ctx.save();ctx.rotate(i*Math.PI*2/5);ctx.beginPath();ctx.ellipse(0,-r*.52,r*.18,r*.3,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+      ctx.fillStyle='#fde68a'; ctx.beginPath(); ctx.arc(0,0,r*.25,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+  },
+  {
+    id: 'gem', name: '보석',
+    drawBlack(ctx, x, y, r) {
+      ctx.save(); ctx.translate(x,y);
+      ctx.beginPath();
+      for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/6;i===0?ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r):ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}
+      ctx.closePath();
+      const g=ctx.createLinearGradient(-r,-r,r,r);
+      g.addColorStop(0,'#60a5fa');g.addColorStop(.5,'#2563eb');g.addColorStop(1,'#1e3a8a');
+      ctx.fillStyle=g; ctx.fill(); ctx.strokeStyle='#93c5fd'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,-r*.55);ctx.lineTo(r*.45,0);ctx.lineTo(0,r*.55);ctx.lineTo(-r*.45,0);ctx.closePath();
+      ctx.fillStyle='rgba(255,255,255,.18)'; ctx.fill();
+      ctx.restore();
+    },
+    drawWhite(ctx, x, y, r) {
+      ctx.save(); ctx.translate(x,y);
+      ctx.beginPath();
+      for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/6;i===0?ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r):ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}
+      ctx.closePath();
+      const g=ctx.createLinearGradient(-r,-r,r,r);
+      g.addColorStop(0,'#fca5a5');g.addColorStop(.5,'#ef4444');g.addColorStop(1,'#7f1d1d');
+      ctx.fillStyle=g; ctx.fill(); ctx.strokeStyle='#fca5a5'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,-r*.55);ctx.lineTo(r*.45,0);ctx.lineTo(0,r*.55);ctx.lineTo(-r*.45,0);ctx.closePath();
+      ctx.fillStyle='rgba(255,255,255,.18)'; ctx.fill();
+      ctx.restore();
+    }
+  }
+];
+
+// ══════════════════════════════════════════════
+//  게임 상수
+// ══════════════════════════════════════════════
+const BOARD_SIZE = 15;
+const CELL = 38;
+const MARGIN = 30;
+const STONE_R = 15;
+
+// ══════════════════════════════════════════════
+//  상태
+// ══════════════════════════════════════════════
+let board = [];
+let history = [];
+let currentPlayer = 1;    // 1=흑, 2=백
+let gameOver = false;
+let blackSeriesWins = 0;
+let whiteSeriesWins = 0;
+let currentGameNum = 1;
+let selectedTheme = THEMES[0];
+let hoverCell = null;
+
+// 모드
+let gameMode = null;       // 'ai' | 'online'
+let myColor = 1;           // 온라인: 내 돌 색
+let isHost = false;
+
+// PeerJS
+let peer = null;
+let conn = null;
+let pendingNextGame = false;
+
+// 타이머
+const TIMER_LIMIT = 30;
+let timerCount = TIMER_LIMIT;
+let timerInterval = null;
+
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+
+// ══════════════════════════════════════════════
+//  화면 전환
+// ══════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+//  타이머
+// ══════════════════════════════════════════════
+function startTimer() {
+  stopTimer();
+  timerCount = TIMER_LIMIT;
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    timerCount--;
+    updateTimerUI();
+    if (timerCount <= 0) {
+      stopTimer();
+      onTimerExpired();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function updateTimerUI() {
+  const numEl = document.getElementById('timer-num');
+  const arc = document.getElementById('timer-arc');
+  const warn = timerCount <= 10;
+  numEl.textContent = timerCount;
+  numEl.className = warn ? 'warn' : '';
+  arc.className = 'fg' + (warn ? ' warn' : '');
+  const C = 2 * Math.PI * 15.9;
+  arc.style.strokeDasharray = C;
+  arc.style.strokeDashoffset = C * (1 - timerCount / TIMER_LIMIT);
+}
+
+function onTimerExpired() {
+  if (gameOver) return;
+  // 온라인: 상대방 차례면 상대가 알아서 처리
+  if (gameMode === 'online' && currentPlayer !== myColor) return;
+  // 빈 칸 중 랜덤 위치에 자동 배치
+  const empties = [];
+  for (let r=0;r<BOARD_SIZE;r++) for (let c=0;c<BOARD_SIZE;c++) if (board[r][c]===0) empties.push([r,c]);
+  if (!empties.length) return;
+  const [r,c] = empties[Math.floor(Math.random()*empties.length)];
+  placeStone(r, c, true);
+}
+
+// ══════════════════════════════════════════════
+//  채팅
+// ══════════════════════════════════════════════
+function sendChat() {
+  if (gameMode !== 'online') return;
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  sendToOpponent({ type: 'chat', msg });
+  appendChat(msg, 'mine');
+}
+
+function appendChat(msg, who) {
+  const box = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + who;
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-bubble';
+  bubble.textContent = msg;
+  div.appendChild(bubble);
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ══════════════════════════════════════════════
+//  1인 모드 시작
+// ══════════════════════════════════════════════
+function startAIMode() {
+  gameMode = 'ai';
+  myColor = 1;
+  document.getElementById('p1-name').textContent = '나 (흑)';
+  document.getElementById('p2-name').textContent = 'AI (백)';
+  document.getElementById('online-banner').classList.remove('show');
+  document.getElementById('chat-panel').classList.remove('show');
+  document.getElementById('undo-btn').style.display = '';
+  showScreen('screen-game');
+  resetSeriesState();
+  initBoard();
+}
+
+// ══════════════════════════════════════════════
+//  온라인 방 UI
+// ══════════════════════════════════════════════
+function showRoomScreen() {
+  showScreen('screen-room');
+  document.getElementById('room-initial').style.display = '';
+  document.getElementById('room-hosting').style.display = 'none';
+  document.getElementById('room-joining').style.display = 'none';
+}
+
+function showJoinUI() {
+  document.getElementById('room-initial').style.display = 'none';
+  document.getElementById('room-joining').style.display = '';
+  document.getElementById('join-error').style.display = 'none';
+  document.getElementById('join-input').value = '';
+  document.getElementById('join-input').focus();
+}
+
+// ── PeerJS 인스턴스 생성 (자체 서버 자동 감지) ──
+function makePeer(id) {
+  const cfg = {
+    host: window.location.hostname || 'localhost',
+    path: '/peerjs',
+    debug: 0,
+    secure: window.location.protocol === 'https:',
+    config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+  };
+  const port = parseInt(window.location.port);
+  if (port) cfg.port = port;
+  return id ? new Peer(id, cfg) : new Peer(cfg);
+}
+
+// ── 방 만들기 (호스트) ──
+function createRoom() {
+  document.getElementById('room-initial').style.display = 'none';
+  document.getElementById('room-hosting').style.display = '';
+  document.getElementById('host-status').textContent = '연결 준비 중...';
+  document.getElementById('host-dot').className = 'status-dot';
+
+  const roomCode = Math.random().toString(36).substr(2,6).toUpperCase();
+  document.getElementById('room-code-display').textContent = roomCode;
+
+  peer = makePeer('GOMOKU-' + roomCode);
+
+  peer.on('open', () => {
+    document.getElementById('host-status').textContent = '상대방을 기다리는 중...';
+  });
+
+  peer.on('connection', c => {
+    conn = c;
+    setupConnection(true);
+  });
+
+  peer.on('error', e => {
+    document.getElementById('host-status').textContent = '오류: ' + e.type;
+  });
+}
+
+// ── 방 참가 (게스트) ──
+function joinRoom() {
+  const code = document.getElementById('join-input').value.trim().toUpperCase();
+  if (code.length !== 6) {
+    showJoinError('6자리 코드를 입력해주세요.');
+    return;
+  }
+
+  peer = makePeer();
+
+  peer.on('open', () => {
+    conn = peer.connect('GOMOKU-' + code, { reliable: true });
+
+    conn.on('open', () => {
+      setupConnection(false);
+    });
+
+    conn.on('error', () => showJoinError('연결에 실패했습니다.'));
+  });
+
+  peer.on('error', () => showJoinError('방을 찾을 수 없습니다. 코드를 확인해주세요.'));
+}
+
+function showJoinError(msg) {
+  const el = document.getElementById('join-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+// ── 연결 공통 설정 ──
+function setupConnection(asHost) {
+  isHost = asHost;
+  gameMode = 'online';
+  myColor = asHost ? 1 : 2;
+
+  conn.on('data', onReceiveData);
+  conn.on('close', onDisconnect);
+
+  // 게임 화면 설정
+  const myLabel = myColor === 1 ? '흑돌 (나)' : '백돌 (나)';
+  const opLabel = myColor === 1 ? '백돌 (상대)' : '흑돌 (상대)';
+  if (myColor === 1) {
+    document.getElementById('p1-name').textContent = myLabel;
+    document.getElementById('p2-name').textContent = opLabel;
+  } else {
+    document.getElementById('p1-name').textContent = opLabel;
+    document.getElementById('p2-name').textContent = myLabel;
+  }
+  document.getElementById('banner-text').textContent = '온라인 대전 중';
+  document.getElementById('my-color-badge').textContent = myColor === 1 ? '내 돌: 흑' : '내 돌: 백';
+  document.getElementById('online-banner').classList.add('show');
+  document.getElementById('undo-btn').style.display = 'none';
+
+  const chatPanel = document.getElementById('chat-panel');
+  chatPanel.classList.add('show');
+  document.getElementById('chat-messages').innerHTML = '';
+  appendChat('상대방과 연결되었습니다.', 'system');
+
+  document.getElementById('chat-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendChat();
+  });
+
+  showScreen('screen-game');
+  resetSeriesState();
+  initBoard();
+
+  // 호스트가 연결 완료 표시
+  if (asHost) {
+    document.getElementById('host-dot').className = 'status-dot connected';
+    document.getElementById('host-status').textContent = '연결됨!';
+  }
+}
+
+function onReceiveData(data) {
+  if (data.type === 'move') {
+    if (gameOver) return;
+    placeStone(data.r, data.c, false);
+  } else if (data.type === 'chat') {
+    appendChat(data.msg, 'theirs');
+  } else if (data.type === 'nextGame') {
+    if (pendingNextGame) {
+      // 나도 이미 요청했으면 바로 시작
+      pendingNextGame = false;
+      hideOverlay();
+      initBoard();
+    } else {
+      // 상대방이 먼저 요청 — 기다렸다가 내가 버튼 누를 때 반영
+      pendingNextGame = true;
+      document.getElementById('overlay-next-btn').textContent = '다음 판 시작 (상대 준비됨)';
+    }
+  } else if (data.type === 'resetSeries') {
+    resetSeriesState();
+    hideOverlay();
+    initBoard();
+  }
+}
+
+function onDisconnect() {
+  if (gameMode !== 'online') return;
+  stopTimer();
+  document.getElementById('banner-text').textContent = '상대방이 나갔습니다';
+  document.getElementById('online-banner').querySelector('.status-dot').className = 'status-dot';
+  appendChat('상대방과의 연결이 끊겼습니다.', 'system');
+}
+
+function cancelRoom() {
+  if (peer) { peer.destroy(); peer = null; }
+  showRoomScreen();
+}
+
+function sendToOpponent(data) {
+  if (conn && conn.open) conn.send(data);
+}
+
+// ══════════════════════════════════════════════
+//  게임 초기화
+// ══════════════════════════════════════════════
+function resetSeriesState() {
+  blackSeriesWins = 0;
+  whiteSeriesWins = 0;
+  currentGameNum = 1;
+  updateSeriesUI();
+}
+
+function initBoard() {
+  board = Array.from({ length: BOARD_SIZE }, () => new Array(BOARD_SIZE).fill(0));
+  history = [];
+  currentPlayer = 1;
+  gameOver = false;
+  hoverCell = null;
+  pendingNextGame = false;
+  updateTurnUI();
+  draw();
+  startTimer();
+}
+
+function resetGame() {
+  if (gameMode === 'online') {
+    sendToOpponent({ type: 'resetSeries' });
+    resetSeriesState();
+  } else {
+    resetSeriesState();
+  }
+  hideOverlay();
+  initBoard();
+}
+
+function leaveGame() {
+  stopTimer();
+  if (peer) { peer.destroy(); peer = null; }
+  conn = null;
+  gameMode = null;
+  document.getElementById('chat-panel').classList.remove('show');
+  hideOverlay();
+  showScreen('screen-mode');
+}
+
+// ══════════════════════════════════════════════
+//  돌 테마 선택 UI
+// ══════════════════════════════════════════════
+function buildThemePicker() {
+  const picker = document.getElementById('stone-picker');
+  THEMES.forEach((theme, idx) => {
+    const opt = document.createElement('div');
+    opt.className = 'stone-option' + (idx === 0 ? ' selected' : '');
+    const pc_canvas = document.createElement('canvas');
+    pc_canvas.className = 'stone-preview';
+    pc_canvas.width = 38; pc_canvas.height = 38;
+    const pc = pc_canvas.getContext('2d');
+    theme.drawBlack(pc, 14, 19, 12);
+    theme.drawWhite(pc, 30, 19, 8);
+    const lbl = document.createElement('span');
+    lbl.textContent = theme.name;
+    opt.appendChild(pc_canvas); opt.appendChild(lbl);
+    opt.addEventListener('click', () => {
+      document.querySelectorAll('.stone-option').forEach(e => e.classList.remove('selected'));
+      opt.classList.add('selected');
+      selectedTheme = THEMES[idx];
+      draw(); updateTurnUI();
+    });
+    picker.appendChild(opt);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  그리기
+// ══════════════════════════════════════════════
+function cellToXY(r, c) { return [MARGIN + c*CELL, MARGIN + r*CELL]; }
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // 배경
+  const bg = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+  bg.addColorStop(0,'#f6e8c3'); bg.addColorStop(1,'#e8d19a');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle='#c8a96e'; ctx.lineWidth=2;
+  ctx.strokeRect(1,1,canvas.width-2,canvas.height-2);
+  // 격자
+  ctx.strokeStyle='rgba(120,80,20,.35)'; ctx.lineWidth=1;
+  for (let i=0; i<BOARD_SIZE; i++) {
+    ctx.beginPath(); ctx.moveTo(MARGIN+i*CELL,MARGIN); ctx.lineTo(MARGIN+i*CELL,MARGIN+(BOARD_SIZE-1)*CELL); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(MARGIN,MARGIN+i*CELL); ctx.lineTo(MARGIN+(BOARD_SIZE-1)*CELL,MARGIN+i*CELL); ctx.stroke();
+  }
+  // 화점
+  [[3,3],[3,7],[3,11],[7,3],[7,7],[7,11],[11,3],[11,7],[11,11]].forEach(([r,c]) => {
+    const [x,y]=cellToXY(r,c);
+    ctx.beginPath(); ctx.arc(x,y,3.5,0,Math.PI*2);
+    ctx.fillStyle='rgba(100,60,10,.55)'; ctx.fill();
+  });
+  // 호버
+  if (hoverCell && !gameOver) {
+    const [hr,hc] = hoverCell;
+    if (board[hr][hc] === 0 && canPlace()) {
+      const [x,y] = cellToXY(hr,hc);
+      ctx.save(); ctx.globalAlpha=0.4;
+      if (currentPlayer===1) selectedTheme.drawBlack(ctx,x,y,STONE_R);
+      else selectedTheme.drawWhite(ctx,x,y,STONE_R);
+      ctx.restore();
+    }
+  }
+  // 돌
+  for (let r=0;r<BOARD_SIZE;r++) for (let c=0;c<BOARD_SIZE;c++) {
+    if (!board[r][c]) continue;
+    const [x,y]=cellToXY(r,c);
+    if (board[r][c]===1) selectedTheme.drawBlack(ctx,x,y,STONE_R);
+    else selectedTheme.drawWhite(ctx,x,y,STONE_R);
+  }
+  // 마지막 돌 표시
+  if (history.length > 0) {
+    const last = history[history.length-1];
+    const [x,y] = cellToXY(last.r,last.c);
+    ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2);
+    ctx.fillStyle = last.player===1 ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.45)';
+    ctx.fill();
+  }
+}
+
+// ══════════════════════════════════════════════
+//  클릭 / 호버
+// ══════════════════════════════════════════════
+function canPlace() {
+  if (gameMode === 'online') return currentPlayer === myColor;
+  if (gameMode === 'ai') return currentPlayer === 1; // 플레이어는 흑(1)
+  return true;
+}
+
+canvas.addEventListener('click', e => {
+  if (gameOver || !canPlace()) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX-rect.left)*(canvas.width/rect.width);
+  const my = (e.clientY-rect.top)*(canvas.height/rect.height);
+  const c = Math.round((mx-MARGIN)/CELL);
+  const r = Math.round((my-MARGIN)/CELL);
+  if (r<0||r>=BOARD_SIZE||c<0||c>=BOARD_SIZE) return;
+  if (board[r][c]!==0) return;
+  placeStone(r, c, true);
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (gameOver) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX-rect.left)*(canvas.width/rect.width);
+  const my = (e.clientY-rect.top)*(canvas.height/rect.height);
+  const c = Math.round((mx-MARGIN)/CELL);
+  const r = Math.round((my-MARGIN)/CELL);
+  hoverCell = (r>=0&&r<BOARD_SIZE&&c>=0&&c<BOARD_SIZE) ? [r,c] : null;
+  draw();
+});
+canvas.addEventListener('mouseleave', () => { hoverCell=null; draw(); });
+
+// ══════════════════════════════════════════════
+//  돌 놓기 (공통)
+// ══════════════════════════════════════════════
+function placeStone(r, c, isMyMove) {
+  if (board[r][c] !== 0 || gameOver) return;
+  board[r][c] = currentPlayer;
+  history.push({ r, c, player: currentPlayer });
+
+  // 온라인: 내 수면 상대에게 전송
+  if (gameMode === 'online' && isMyMove) {
+    sendToOpponent({ type: 'move', r, c });
+  }
+
+  if (checkWin(r, c, currentPlayer)) {
+    draw();
+    stopTimer();
+    handleWin(currentPlayer);
+    return;
+  }
+
+  currentPlayer = currentPlayer === 1 ? 2 : 1;
+  updateTurnUI();
+  draw();
+  startTimer();
+
+  // AI 모드: 플레이어가 둔 후 AI 차례
+  if (gameMode === 'ai' && currentPlayer === 2 && !gameOver) {
+    stopTimer(); // AI 차례엔 타이머 정지
+    setTimeout(makeAIMove, 350);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  AI 로직
+// ══════════════════════════════════════════════
+function scoreSequence(r, c, player) {
+  // 해당 위치에 player 돌이 있다고 가정하고 4방향 점수 합산
+  let total = 0;
+  const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  for (const [dr,dc] of dirs) {
+    let count = 1, openEnds = 0;
+    for (let i=1;i<=4;i++) {
+      const nr=r+dr*i, nc=c+dc*i;
+      if (nr<0||nr>=BOARD_SIZE||nc<0||nc>=BOARD_SIZE) break;
+      if (board[nr][nc]===player) count++;
+      else { if (board[nr][nc]===0) openEnds++; break; }
+    }
+    for (let i=1;i<=4;i++) {
+      const nr=r-dr*i, nc=c-dc*i;
+      if (nr<0||nr>=BOARD_SIZE||nc<0||nc>=BOARD_SIZE) break;
+      if (board[nr][nc]===player) count++;
+      else { if (board[nr][nc]===0) openEnds++; break; }
+    }
+    if (count>=5) total+=1000000;
+    else if (count===4) total += openEnds===2?100000:openEnds===1?10000:0;
+    else if (count===3) total += openEnds===2?5000:openEnds===1?500:0;
+    else if (count===2) total += openEnds===2?100:openEnds===1?10:0;
+    else total += openEnds>0?1:0;
+  }
+  return total;
+}
+
+function makeAIMove() {
+  if (gameOver || currentPlayer !== 2) return;
+  stopTimer();
+
+  let bestScore = -1, bestR = -1, bestC = -1;
+  const AI = 2, HUMAN = 1;
+
+  // 돌이 없으면 중앙
+  if (history.length === 0) {
+    placeStone(7, 7, false); return;
+  }
+
+  // 후보: 기존 돌 주변 2칸 이내 빈칸만 탐색 (성능 최적화)
+  const candidates = new Set();
+  history.forEach(({ r, c }) => {
+    for (let dr=-2;dr<=2;dr++) for (let dc=-2;dc<=2;dc++) {
+      const nr=r+dr, nc=c+dc;
+      if (nr>=0&&nr<BOARD_SIZE&&nc>=0&&nc<BOARD_SIZE&&board[nr][nc]===0)
+        candidates.add(nr*BOARD_SIZE+nc);
+    }
+  });
+  if (candidates.size === 0) { placeStone(7,7,false); return; }
+
+  for (const key of candidates) {
+    const r = Math.floor(key/BOARD_SIZE), c = key%BOARD_SIZE;
+    board[r][c] = AI;
+    const aiScore = scoreSequence(r,c,AI);
+    board[r][c] = HUMAN;
+    const humanScore = scoreSequence(r,c,HUMAN);
+    board[r][c] = 0;
+
+    // 즉시 이길 수 있으면 최우선
+    // 상대 막기 > 공격 (공격에 약간 가중치)
+    const score = aiScore >= 1000000 ? aiScore
+                : humanScore >= 1000000 ? humanScore * 0.99
+                : aiScore * 1.1 + humanScore;
+
+    if (score > bestScore) { bestScore=score; bestR=r; bestC=c; }
+  }
+
+  if (bestR !== -1) placeStone(bestR, bestC, false);
+}
+
+// ══════════════════════════════════════════════
+//  무르기
+// ══════════════════════════════════════════════
+function undoMove() {
+  if (gameMode !== 'ai' || gameOver || history.length === 0) return;
+  // AI 모드: 플레이어+AI 수 함께 무르기
+  if (history.length >= 2) {
+    const last = history.pop(); board[last.r][last.c] = 0;
+    const prev = history.pop(); board[prev.r][prev.c] = 0;
+  } else if (history.length === 1) {
+    const last = history.pop(); board[last.r][last.c] = 0;
+  }
+  currentPlayer = 1;
+  updateTurnUI(); draw();
+}
+
+// ══════════════════════════════════════════════
+//  승리 판정
+// ══════════════════════════════════════════════
+function checkWin(r, c, player) {
+  const dirs=[[0,1],[1,0],[1,1],[1,-1]];
+  for (const [dr,dc] of dirs) {
+    let count=1;
+    for(let i=1;i<=4;i++){const nr=r+dr*i,nc=c+dc*i;if(nr<0||nr>=BOARD_SIZE||nc<0||nc>=BOARD_SIZE||board[nr][nc]!==player)break;count++;}
+    for(let i=1;i<=4;i++){const nr=r-dr*i,nc=c-dc*i;if(nr<0||nr>=BOARD_SIZE||nc<0||nc>=BOARD_SIZE||board[nr][nc]!==player)break;count++;}
+    if (count>=5) return true;
+  }
+  return false;
+}
+
+// ══════════════════════════════════════════════
+//  승리 처리
+// ══════════════════════════════════════════════
+function handleWin(player) {
+  gameOver = true;
+  stopTimer();
+  if (player===1) blackSeriesWins++; else whiteSeriesWins++;
+  updateSeriesUI();
+
+  const sc = document.getElementById('overlay-stone').getContext('2d');
+  sc.clearRect(0,0,64,64);
+  if (player===1) selectedTheme.drawBlack(sc,32,32,26);
+  else selectedTheme.drawWhite(sc,32,32,26);
+
+  const seriesWinner = blackSeriesWins>=3?1:whiteSeriesWins>=3?2:0;
+  const nextBtn = document.getElementById('overlay-next-btn');
+  nextBtn.style.display = '';
+
+  if (seriesWinner) {
+    const isMe = (gameMode==='online' && seriesWinner===myColor) || (gameMode==='ai' && seriesWinner===1);
+    document.getElementById('overlay-title').textContent = isMe ? '🎉 최종 우승!' : (gameMode==='ai'?'😢 AI 우승!':'😢 상대방 우승!');
+    document.getElementById('overlay-desc').textContent = `${blackSeriesWins}승 : ${whiteSeriesWins}승으로 시리즈 종료!`;
+    nextBtn.textContent = '처음부터 다시';
+    nextBtn.onclick = () => {
+      if (gameMode==='online') sendToOpponent({ type: 'resetSeries' });
+      resetSeriesState(); hideOverlay(); initBoard();
+    };
+  } else {
+    currentGameNum++;
+    const winnerName = gameMode==='ai'
+      ? (player===1?'내가':'AI가')
+      : (player===myColor?'내가':'상대방이');
+    document.getElementById('overlay-title').textContent = `${winnerName} 승리! 🥳`;
+    document.getElementById('overlay-desc').textContent =
+      `현재: 흑 ${blackSeriesWins}승 — 백 ${whiteSeriesWins}승\n제 ${currentGameNum}판을 시작합니다.`;
+
+    if (gameMode === 'online') {
+      nextBtn.textContent = '다음 판 준비';
+      nextBtn.onclick = () => {
+        sendToOpponent({ type: 'nextGame' });
+        if (pendingNextGame) {
+          pendingNextGame = false;
+          hideOverlay(); initBoard();
+        } else {
+          nextBtn.textContent = '상대방 대기 중...';
+          nextBtn.disabled = true;
+        }
+      };
+    } else {
+      nextBtn.textContent = `제 ${currentGameNum}판 시작`;
+      nextBtn.onclick = () => { hideOverlay(); initBoard(); };
+    }
+  }
+  showOverlay();
+}
+
+function showOverlay() { document.getElementById('overlay').classList.add('show'); }
+function hideOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+  const btn = document.getElementById('overlay-next-btn');
+  btn.disabled = false;
+}
+
+// ══════════════════════════════════════════════
+//  UI 업데이트
+// ══════════════════════════════════════════════
+function updateTurnUI() {
+  const pc = document.getElementById('turn-stone-preview').getContext('2d');
+  pc.clearRect(0,0,26,26);
+  if (currentPlayer===1) selectedTheme.drawBlack(pc,13,13,11);
+  else selectedTheme.drawWhite(pc,13,13,11);
+
+  let text = currentPlayer===1?'흑돌 차례':'백돌 차례';
+  if (gameMode==='online') {
+    text += currentPlayer===myColor?' (내 차례)':' (상대 차례)';
+  } else if (gameMode==='ai' && currentPlayer===2) {
+    text = 'AI 생각 중...';
+  }
+  document.getElementById('turn-text').textContent = text;
+}
+
+function updateSeriesUI() {
+  document.getElementById('black-wins').textContent = blackSeriesWins;
+  document.getElementById('white-wins').textContent = whiteSeriesWins;
+  document.getElementById('cur-game').textContent = currentGameNum;
+}
+
+// ══════════════════════════════════════════════
+//  시작
+// ══════════════════════════════════════════════
+buildThemePicker();
+</script>
+</body>
+</html>

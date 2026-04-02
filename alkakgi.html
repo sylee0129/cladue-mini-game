@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>알까기</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #f0f4f8; color: #2d3748;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    }
+    .screen { display: none; flex-direction: column; align-items: center; width: 100%; }
+    .screen.active { display: flex; }
+    h1 { margin: 28px 0 6px; font-size: 2.2rem; color: #2d3748; }
+    .subtitle { color: #718096; font-size: 0.95rem; margin-bottom: 20px; }
+
+    /* ── 모드 선택 ── */
+    #screen-mode { justify-content: center; min-height: 100vh; }
+    .mode-cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+    .mode-card {
+      background: #fff; border: 2px solid #e2e8f0; border-radius: 18px;
+      padding: 32px 36px; text-align: center; cursor: pointer;
+      transition: border-color .15s, box-shadow .15s, transform .1s;
+      width: 200px; box-shadow: 0 2px 10px rgba(0,0,0,.07);
+    }
+    .mode-card:hover { border-color: #4299e1; box-shadow: 0 6px 20px rgba(66,153,225,.18); transform: translateY(-2px); }
+    .mode-card .icon { font-size: 3rem; margin-bottom: 12px; }
+    .mode-card h2 { font-size: 1.1rem; color: #2d3748; margin-bottom: 6px; }
+    .mode-card p { font-size: 0.8rem; color: #718096; line-height: 1.5; }
+
+    /* ── 맵 선택 ── */
+    .map-section { margin-top: 22px; text-align: center; }
+    .map-section > p { color: #718096; font-size: .88rem; margin-bottom: 10px; }
+    .map-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .map-btn {
+      background: #fff; border: 2px solid #e2e8f0; border-radius: 10px;
+      padding: 8px 16px; cursor: pointer; font-size: .84rem; color: #4a5568;
+      transition: border-color .15s, background .15s;
+    }
+    .map-btn.active { border-color: #4299e1; background: #ebf8ff; color: #2b6cb0; font-weight: 700; }
+    .map-btn:hover:not(.active) { border-color: #a0aec0; }
+
+    /* ── 범례 ── */
+    .legend { margin-top: 14px; font-size: .78rem; color: #a0aec0; text-align: center; line-height: 2; }
+
+    /* ── 방 설정 ── */
+    #screen-room { justify-content: center; min-height: 100vh; gap: 16px; }
+    .room-box {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+      padding: 32px 40px; text-align: center; max-width: 380px; width: 100%;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+    }
+    .room-box h2 { margin-bottom: 20px; font-size: 1.3rem; }
+    .room-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    #room-code-display {
+      font-size: 2.4rem; font-weight: 800; letter-spacing: 0.18em;
+      color: #4299e1; background: #ebf8ff; border-radius: 10px;
+      padding: 10px 24px; display: inline-block; margin: 12px 0; font-family: monospace;
+    }
+    #join-input {
+      font-size: 1.6rem; font-weight: 700; text-align: center; letter-spacing: 0.15em;
+      width: 200px; padding: 10px 16px; border: 2px solid #cbd5e0; border-radius: 10px;
+      outline: none; font-family: monospace; text-transform: uppercase; background: #f7fafc;
+    }
+    #join-input:focus { border-color: #4299e1; }
+    .status-dot {
+      display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+      background: #f6ad55; margin-right: 6px; animation: pulse 1.2s infinite;
+    }
+    .status-dot.connected { background: #48bb78; animation: none; }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+    /* ── 게임 화면 ── */
+    #screen-game { padding-bottom: 24px; }
+    #online-banner {
+      display: none; align-items: center; gap: 8px;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 6px 16px; font-size: 0.82rem; color: #4a5568; margin-bottom: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    }
+    #online-banner.show { display: flex; }
+
+    /* 점수판 */
+    #score-bar {
+      display: flex; gap: 24px; align-items: center;
+      background: #fff; border: 1px solid #cbd5e0; border-radius: 12px;
+      padding: 10px 28px; margin: 8px 0; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+    .p-score { text-align: center; }
+    .p-score .pname { font-size: 0.82rem; color: #718096; display: block; }
+    .p-score .pcount { font-size: 2rem; font-weight: 700; }
+    .p-score.p1 .pcount { color: #e53e3e; }
+    .p-score.p2 .pcount { color: #3182ce; }
+    #score-bar .vs { font-size: 1.1rem; color: #a0aec0; }
+
+    /* 턴 / 파워업 */
+    #turn-bar { display: flex; align-items: center; gap: 10px; font-size: .92rem; margin-bottom: 4px; color: #2d3748; min-height: 28px; }
+    #turn-dot { width: 18px; height: 18px; border-radius: 50%; background: #e53e3e; box-shadow: 0 2px 6px rgba(0,0,0,.2); flex-shrink: 0; }
+    #powerup-bar { display: flex; align-items: center; gap: 6px; min-height: 26px; margin-bottom: 4px; flex-wrap: wrap; justify-content: center; font-size: .8rem; color: #718096; }
+    .pup-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      border-radius: 6px; padding: 2px 9px; font-size: .79rem; font-weight: 600;
+    }
+    .pup-badge.speed { background: #fffaf0; border: 1.5px solid #f6ad55; color: #c05621; }
+    .pup-badge.multi { background: #f0fff4; border: 1.5px solid #68d391; color: #276749; }
+    .pup-badge.freeze { background: #e6fffa; border: 1.5px solid #4fd1c5; color: #234e52; }
+
+    /* 캔버스 */
+    #board-wrap { position: relative; box-shadow: 0 4px 24px rgba(0,0,0,.15); border-radius: 8px; }
+    #board { display: block; border-radius: 8px; cursor: crosshair; user-select: none; }
+
+    /* 버튼 */
+    .btn { padding: 8px 20px; border: none; border-radius: 8px; font-size: .88rem; cursor: pointer; font-weight: 600; transition: background .15s, transform .1s; margin: 4px; }
+    .btn:active { transform: scale(.96); }
+    .btn-primary { background: #38a169; color: #fff; }
+    .btn-primary:hover { background: #2f855a; }
+    .btn-secondary { background: #fff; color: #4a5568; border: 1px solid #cbd5e0; }
+    .btn-secondary:hover { background: #edf2f7; }
+    .btn-blue { background: #4299e1; color: #fff; }
+    .btn-blue:hover { background: #3182ce; }
+    .btn-danger { background: #fff; color: #e53e3e; border: 1px solid #fed7d7; }
+    .btn-danger:hover { background: #fff5f5; }
+    #controls { margin: 10px 0 4px; display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; }
+    #hint { font-size: 0.78rem; color: #a0aec0; margin-bottom: 6px; }
+
+    /* 오버레이 */
+    #overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.42); z-index: 100; align-items: center; justify-content: center; }
+    #overlay.show { display: flex; }
+    #overlay-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 36px 48px; text-align: center; max-width: 360px; width: 90%; box-shadow: 0 8px 32px rgba(0,0,0,.15); }
+    #overlay-box h2 { font-size: 1.8rem; margin-bottom: 10px; }
+    #overlay-box p { color: #718096; margin-bottom: 22px; font-size: .95rem; }
+    .overlay-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+    footer { margin: 14px 0 10px; font-size: .76rem; color: #a0aec0; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     화면 1: 모드 선택
+══════════════════════════════════════ -->
+<div id="screen-mode" class="screen active">
+  <h1>🎱 알까기</h1>
+  <p class="subtitle">구슬을 튕겨 상대방 구슬을 모두 밀어내면 승리!</p>
+  <div class="mode-cards">
+    <div class="mode-card" onclick="startGame('ai')">
+      <div class="icon">🤖</div>
+      <h2>1인 모드</h2>
+      <p>AI와 대결<br/>빨간 구슬로 먼저 시작</p>
+    </div>
+    <div class="mode-card" onclick="startGame('local')">
+      <div class="icon">👥</div>
+      <h2>2인 로컬</h2>
+      <p>같은 화면에서<br/>번갈아 대결</p>
+    </div>
+    <div class="mode-card" onclick="showRoomScreen()">
+      <div class="icon">🌐</div>
+      <h2>2인 온라인</h2>
+      <p>방 코드로 친구와<br/>실시간 대전</p>
+    </div>
+  </div>
+
+  <div class="map-section">
+    <p>🗺️ 맵 선택</p>
+    <div class="map-btns" id="map-btns"></div>
+  </div>
+
+  <div class="legend">
+    💣 폭탄 구슬 — 충돌 시 주변 폭발 &nbsp;·&nbsp; ⚓ 무거운 구슬 — 잘 안 밀림<br/>
+    ⚡ 속도 아이템 &nbsp;·&nbsp; 🎯 연속 발사 아이템 &nbsp;·&nbsp; ❄️ 상대 동결 아이템
+  </div>
+  <br/>
+  <a href="index.html" style="color:#4299e1;font-size:0.88rem;text-decoration:none">← 게임 목록으로</a>
+</div>
+
+<!-- ══════════════════════════════════════
+     화면 2: 방 설정
+══════════════════════════════════════ -->
+<div id="screen-room" class="screen">
+  <h1>🌐 온라인 대전</h1>
+  <p class="subtitle">방을 만들거나 코드로 참가하세요</p>
+
+  <div id="room-initial" class="room-box">
+    <h2>어떻게 할까요?</h2>
+    <div class="room-actions">
+      <button class="btn btn-blue" onclick="createRoom()">🏠 방 만들기</button>
+      <button class="btn btn-secondary" onclick="showJoinUI()">🔑 방 참가</button>
+    </div>
+    <br/>
+    <button class="btn btn-secondary" onclick="showScreen('screen-mode')">← 뒤로</button>
+  </div>
+
+  <div id="room-hosting" class="room-box" style="display:none">
+    <h2>방이 만들어졌어요!</h2>
+    <p style="color:#718096;font-size:.88rem;margin-bottom:6px">이 코드를 친구에게 알려주세요</p>
+    <div id="room-code-display">——</div>
+    <p style="margin-top:12px;font-size:.9rem">
+      <span class="status-dot" id="host-dot"></span>
+      <span id="host-status">상대방을 기다리는 중...</span>
+    </p>
+    <br/>
+    <button class="btn btn-secondary" onclick="cancelRoom()">취소</button>
+  </div>
+
+  <div id="room-joining" class="room-box" style="display:none">
+    <h2>방 코드 입력</h2>
+    <input id="join-input" maxlength="6" placeholder="XXXXXX" oninput="this.value=this.value.toUpperCase()"/>
+    <br/><br/>
+    <div class="room-actions">
+      <button class="btn btn-blue" onclick="joinRoom()">참가하기</button>
+      <button class="btn btn-secondary" onclick="showScreen('screen-mode')">← 뒤로</button>
+    </div>
+    <p id="join-error" style="color:#e53e3e;font-size:.85rem;margin-top:10px;display:none"></p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     화면 3: 게임
+══════════════════════════════════════ -->
+<div id="screen-game" class="screen">
+  <h1 style="margin-top:16px;font-size:1.5rem">🎱 알까기</h1>
+
+  <div id="online-banner">
+    <span class="status-dot connected"></span>
+    <span id="banner-text">온라인 대전 중</span>
+    <span style="margin-left:auto;font-size:.78rem;color:#a0aec0" id="my-color-badge"></span>
+  </div>
+
+  <div id="score-bar">
+    <div class="p-score p1">
+      <span class="pname" id="p1-label">나 (빨강)</span>
+      <span class="pcount" id="p1-count">5</span>
+    </div>
+    <div class="vs">VS</div>
+    <div class="p-score p2">
+      <span class="pname" id="p2-label">AI (파랑)</span>
+      <span class="pcount" id="p2-count">5</span>
+    </div>
+  </div>
+
+  <div id="turn-bar">
+    <div id="turn-dot"></div>
+    <span id="turn-text">빨간 구슬 차례</span>
+  </div>
+  <div id="powerup-bar"></div>
+  <div id="hint">내 구슬을 클릭한 뒤 드래그해서 방향과 세기를 조절하세요</div>
+
+  <div id="board-wrap">
+    <canvas id="board" width="560" height="560"></canvas>
+  </div>
+
+  <div id="controls">
+    <button class="btn btn-secondary" onclick="requestReset()">🔄 다시 시작</button>
+    <button class="btn btn-danger" onclick="leaveGame()">← 나가기</button>
+  </div>
+</div>
+
+<!-- 승리 오버레이 -->
+<div id="overlay">
+  <div id="overlay-box">
+    <h2 id="ov-title"></h2>
+    <p id="ov-desc"></p>
+    <div class="overlay-btns">
+      <button class="btn btn-primary" onclick="requestReset();hideOverlay()">다시 시작</button>
+      <button class="btn btn-secondary" onclick="leaveGame()">나가기</button>
+    </div>
+  </div>
+</div>
+
+<footer>드래그 방향의 반대로 발사 · 구슬을 모두 튕겨내면 승리</footer>
+
+<script>
+// ══════════════════════════════════════════════
+//  상수
+// ══════════════════════════════════════════════
+const BW = 560, BH = 560;
+const R = 20;
+const FRICTION = 0.983;
+const MAX_DRAG = 110;
+const MAX_SPEED = 18;
+const STOP_VEL = 0.25;
+const INIT_X = [80, 180, 280, 380, 480];
+// 특수 구슬 타입 인덱스 (INIT_X 기준)
+const BOMB_IDX = 2;   // 가운데 구슬 → 폭탄
+const HEAVY_IDX = 3;  // 오른쪽 두번째 → 무거운
+
+const MAP_PRESETS = [
+  { name: '빈 필드',   emoji: '⬜', obstacles: [] },
+  { name: '십자 장벽', emoji: '➕', obstacles: [
+    { x: 178, y: 248, w: 204, h: 24 },
+    { x: 268, y: 148, w: 24, h: 204 }
+  ]},
+  { name: '코너 기둥', emoji: '🏛️', obstacles: [
+    { x: 90,  y: 120, w: 52, h: 52 },
+    { x: 418, y: 120, w: 52, h: 52 },
+    { x: 90,  y: 388, w: 52, h: 52 },
+    { x: 418, y: 388, w: 52, h: 52 }
+  ]},
+  { name: '지그재그',  emoji: '〰️', obstacles: [
+    { x: 100, y: 168, w: 150, h: 22 },
+    { x: 310, y: 252, w: 150, h: 22 },
+    { x: 100, y: 336, w: 150, h: 22 }
+  ]}
+];
+
+const ITEM_DEFS = {
+  speed:  { emoji: '⚡', label: '속도+', color: '#f6ad55' },
+  multi:  { emoji: '🎯', label: '연속발사', color: '#68d391' },
+  freeze: { emoji: '❄️', label: '동결', color: '#4fd1c5' }
+};
+
+// ══════════════════════════════════════════════
+//  게임 상태
+// ══════════════════════════════════════════════
+let marbles = [];
+let obstacles = [];
+let items = [];
+let powerups = { 1: [], 2: [] };   // 보유 아이템 큐
+let frozenPlayer = 0;              // 다음 턴 건너뛸 플레이어
+let multiShotPending = false;      // 현재 플레이어 한 번 더 발사
+let bombFlashes = [];              // 시각 효과
+let pendingExplosions = [];        // 한 프레임 내 폭발 대기
+
+let currentPlayer = 1;
+let settling = false;
+let gameOver = false;
+let dragInfo = null;
+let mousePos = { x: 0, y: 0 };
+let animId = null;
+let settledFrames = 0;
+let waitingForSync = false;
+let pendingSync = null;
+
+let gameMode = null;
+let myColor = 1;
+let isHost = false;
+let selectedMap = 0;
+
+let peer = null;
+let conn = null;
+
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+
+// ── 맵 버튼 초기화 ──
+(function initMapBtns() {
+  const wrap = document.getElementById('map-btns');
+  MAP_PRESETS.forEach((mp, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'map-btn' + (i === 0 ? ' active' : '');
+    btn.textContent = mp.emoji + ' ' + mp.name;
+    btn.onclick = () => {
+      selectedMap = i;
+      wrap.querySelectorAll('.map-btn').forEach((b, j) => b.classList.toggle('active', j === i));
+    };
+    wrap.appendChild(btn);
+  });
+})();
+
+// ══════════════════════════════════════════════
+//  화면 전환
+// ══════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+//  1인 / 로컬 모드 시작
+// ══════════════════════════════════════════════
+function startGame(mode) {
+  gameMode = mode;
+  document.getElementById('online-banner').classList.remove('show');
+  document.getElementById('p1-label').textContent = mode === 'ai' ? '나 (빨강)' : '1P (빨강)';
+  document.getElementById('p2-label').textContent = mode === 'ai' ? 'AI (파랑)' : '2P (파랑)';
+  showScreen('screen-game');
+  resetGame(selectedMap, null);
+}
+
+// ══════════════════════════════════════════════
+//  방 설정 (온라인)
+// ══════════════════════════════════════════════
+function showRoomScreen() {
+  showScreen('screen-room');
+  document.getElementById('room-initial').style.display = '';
+  document.getElementById('room-hosting').style.display = 'none';
+  document.getElementById('room-joining').style.display = 'none';
+}
+
+function showJoinUI() {
+  document.getElementById('room-initial').style.display = 'none';
+  document.getElementById('room-joining').style.display = '';
+  document.getElementById('join-error').style.display = 'none';
+  document.getElementById('join-input').value = '';
+  document.getElementById('join-input').focus();
+}
+
+function makePeer(id) {
+  const cfg = {
+    host: window.location.hostname || 'localhost',
+    path: '/peerjs', debug: 0,
+    secure: window.location.protocol === 'https:',
+    config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+  };
+  const port = parseInt(window.location.port);
+  if (port) cfg.port = port;
+  return id ? new Peer(id, cfg) : new Peer(cfg);
+}
+
+function createRoom() {
+  document.getElementById('room-initial').style.display = 'none';
+  document.getElementById('room-hosting').style.display = '';
+  document.getElementById('host-status').textContent = '연결 준비 중...';
+  document.getElementById('host-dot').className = 'status-dot';
+
+  const code = Math.random().toString(36).substr(2, 6).toUpperCase();
+  document.getElementById('room-code-display').textContent = code;
+  peer = makePeer('ALKAKGI-' + code);
+
+  peer.on('open', () => {
+    document.getElementById('host-status').textContent = '상대방을 기다리는 중...';
+  });
+  peer.on('connection', c => {
+    conn = c;
+    conn.on('data', onReceiveData);
+    conn.on('open', () => {
+      setupOnlineGame(true);
+      // 맵과 아이템 위치를 포함하여 게스트에게 전송
+      sendToOpponent({
+        type: 'hello',
+        map: selectedMap,
+        itemPositions: items.map(it => ({ id: it.id, x: it.x, y: it.y, type: it.type }))
+      });
+    });
+  });
+  peer.on('error', e => {
+    document.getElementById('host-status').textContent = '오류: ' + e.type;
+  });
+}
+
+function joinRoom() {
+  const code = document.getElementById('join-input').value.trim().toUpperCase();
+  if (code.length !== 6) { showJoinError('6자리 코드를 입력해주세요.'); return; }
+  peer = makePeer();
+  peer.on('open', () => {
+    conn = peer.connect('ALKAKGI-' + code, { reliable: true });
+    conn.on('data', data => {
+      if (data.type === 'hello') {
+        selectedMap = data.map;
+        setupOnlineGame(false, data.itemPositions);
+      } else {
+        onReceiveData(data);
+      }
+    });
+    conn.on('error', () => showJoinError('연결에 실패했습니다.'));
+  });
+  peer.on('error', () => showJoinError('방을 찾을 수 없습니다. 코드를 확인해주세요.'));
+}
+
+function showJoinError(msg) {
+  const el = document.getElementById('join-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function cancelRoom() {
+  if (peer) { peer.destroy(); peer = null; }
+  showRoomScreen();
+}
+
+function setupOnlineGame(asHost, remoteItemPositions) {
+  isHost = asHost;
+  gameMode = 'online';
+  myColor = asHost ? 1 : 2;
+
+  conn.on('close', () => {
+    document.getElementById('banner-text').textContent = '상대방이 나갔습니다';
+    document.getElementById('online-banner').querySelector('.status-dot').className = 'status-dot';
+  });
+
+  document.getElementById('p1-label').textContent = myColor === 1 ? '나 (빨강)' : '상대 (빨강)';
+  document.getElementById('p2-label').textContent = myColor === 2 ? '나 (파랑)' : '상대 (파랑)';
+  document.getElementById('banner-text').textContent = '온라인 대전 중';
+  document.getElementById('my-color-badge').textContent = myColor === 1 ? '내 구슬: 빨강' : '내 구슬: 파랑';
+  document.getElementById('online-banner').classList.add('show');
+
+  if (asHost) {
+    document.getElementById('host-dot').className = 'status-dot connected';
+    document.getElementById('host-status').textContent = '연결됨!';
+  }
+  showScreen('screen-game');
+  resetGame(selectedMap, remoteItemPositions);
+}
+
+function sendToOpponent(data) {
+  if (conn && conn.open) conn.send(data);
+}
+
+function onReceiveData(data) {
+  if (data.type === 'shot') {
+    const m = marbles.find(m => m.id === data.marbleId);
+    if (m) {
+      m.vx = data.vx;
+      m.vy = data.vy;
+      settling = true;
+      settledFrames = 0;
+      waitingForSync = true;
+    }
+  } else if (data.type === 'sync') {
+    if (!settling) {
+      applySync(data);
+    } else {
+      pendingSync = data;
+    }
+  } else if (data.type === 'reset') {
+    resetGame(data.map, data.itemPositions);
+  }
+}
+
+function applySync(data) {
+  const survivingIds = new Set(data.marbles.map(m => m.id));
+  marbles = marbles.filter(m => survivingIds.has(m.id));
+  data.marbles.forEach(sm => {
+    const m = marbles.find(m => m.id === sm.id);
+    if (m) { m.x = sm.x; m.y = sm.y; m.vx = 0; m.vy = 0; m.type = sm.type; }
+  });
+
+  // 아이템 동기화
+  const remainIds = new Set(data.items);
+  items = items.filter(it => remainIds.has(it.id));
+
+  // 파워업 상태 동기화
+  powerups = data.powerups;
+  frozenPlayer = data.frozenPlayer || 0;
+  multiShotPending = data.multiShot || false;
+
+  waitingForSync = false;
+  pendingSync = null;
+  nextTurn();
+}
+
+// ══════════════════════════════════════════════
+//  게임 초기화
+// ══════════════════════════════════════════════
+function resetGame(mapIdx, remoteItemPositions) {
+  if (animId) cancelAnimationFrame(animId);
+
+  obstacles = MAP_PRESETS[mapIdx !== undefined ? mapIdx : selectedMap].obstacles;
+
+  marbles = [];
+  let id = 0;
+  INIT_X.forEach((x, i) => {
+    const typeFor = idx => idx === BOMB_IDX ? 'bomb' : idx === HEAVY_IDX ? 'heavy' : 'normal';
+    marbles.push({ id: id++, x, y: 490, vx: 0, vy: 0, owner: 1, type: typeFor(i) });
+    marbles.push({ id: id++, x, y:  70, vx: 0, vy: 0, owner: 2, type: typeFor(i) });
+  });
+
+  // 아이템 초기화
+  powerups = { 1: [], 2: [] };
+  frozenPlayer = 0;
+  multiShotPending = false;
+  bombFlashes = [];
+  pendingExplosions = [];
+
+  if (remoteItemPositions) {
+    items = remoteItemPositions.map(p => ({ ...p }));
+  } else {
+    spawnItems();
+  }
+
+  currentPlayer = 1;
+  settling = false;
+  gameOver = false;
+  dragInfo = null;
+  settledFrames = 0;
+  waitingForSync = false;
+  pendingSync = null;
+  updateUI();
+  hideOverlay();
+  animId = requestAnimationFrame(loop);
+}
+
+function spawnItems() {
+  items = [];
+  const types = ['speed', 'multi', 'freeze'];
+  let nextId = 200;
+  for (let i = 0; i < 3; i++) {
+    let x, y, ok;
+    let tries = 0;
+    do {
+      x = 100 + Math.random() * 360;
+      y = 150 + Math.random() * 260;
+      ok = items.every(it => Math.hypot(it.x - x, it.y - y) > 70);
+      for (const obs of obstacles) {
+        const cx = Math.max(obs.x, Math.min(x, obs.x + obs.w));
+        const cy = Math.max(obs.y, Math.min(y, obs.y + obs.h));
+        if (Math.hypot(x - cx, y - cy) < 30) ok = false;
+      }
+      tries++;
+    } while (!ok && tries < 80);
+    items.push({ id: nextId++, x, y, type: types[i] });
+  }
+}
+
+function requestReset() {
+  if (gameMode === 'online') {
+    const newItems = [];
+    spawnItemsInto(newItems);
+    sendToOpponent({
+      type: 'reset',
+      map: selectedMap,
+      itemPositions: newItems.map(it => ({ id: it.id, x: it.x, y: it.y, type: it.type }))
+    });
+    resetGame(selectedMap, newItems);
+  } else {
+    resetGame(selectedMap, null);
+  }
+}
+
+function spawnItemsInto(arr) {
+  const types = ['speed', 'multi', 'freeze'];
+  let nextId = 200;
+  for (let i = 0; i < 3; i++) {
+    let x, y, ok;
+    let tries = 0;
+    do {
+      x = 100 + Math.random() * 360;
+      y = 150 + Math.random() * 260;
+      ok = arr.every(it => Math.hypot(it.x - x, it.y - y) > 70);
+      tries++;
+    } while (!ok && tries < 80);
+    arr.push({ id: nextId++, x, y, type: types[i] });
+  }
+}
+
+function leaveGame() {
+  if (animId) cancelAnimationFrame(animId);
+  if (peer) { peer.destroy(); peer = null; }
+  conn = null;
+  gameMode = null;
+  hideOverlay();
+  document.getElementById('online-banner').classList.remove('show');
+  showScreen('screen-mode');
+}
+
+// ══════════════════════════════════════════════
+//  메인 루프
+// ══════════════════════════════════════════════
+function loop() {
+  if (settling) {
+    updatePhysics();
+    checkSettled();
+  }
+  // 폭발 이펙트 애니메이션
+  bombFlashes = bombFlashes.filter(f => {
+    f.r += 8; f.alpha -= 0.06;
+    return f.alpha > 0;
+  });
+  render();
+  animId = requestAnimationFrame(loop);
+}
+
+// ══════════════════════════════════════════════
+//  물리
+// ══════════════════════════════════════════════
+function updatePhysics() {
+  for (const m of marbles) {
+    m.vx *= FRICTION; m.vy *= FRICTION;
+    m.x += m.vx; m.y += m.vy;
+  }
+
+  // 장애물 충돌
+  for (const m of marbles) {
+    for (const obs of obstacles) resolveObstacleCollision(m, obs);
+  }
+
+  // 구슬 간 충돌
+  pendingExplosions = [];
+  for (let i = 0; i < marbles.length; i++)
+    for (let j = i + 1; j < marbles.length; j++)
+      resolveCollision(marbles[i], marbles[j]);
+
+  // 폭발 처리 (충돌 루프 끝난 후)
+  for (const bm of pendingExplosions) triggerExplosion(bm);
+
+  // 아이템 수집
+  items = items.filter(item => {
+    for (const m of marbles) {
+      if (Math.hypot(m.x - item.x, m.y - item.y) < R + 16) {
+        powerups[m.owner].push(item.type);
+        showItemCollect(item);
+        return false;
+      }
+    }
+    return true;
+  });
+
+  // 경계 밖 구슬 제거
+  marbles = marbles.filter(m => m.x >= -R && m.x <= BW + R && m.y >= -R && m.y <= BH + R);
+}
+
+function resolveObstacleCollision(m, obs) {
+  const nearX = Math.max(obs.x, Math.min(m.x, obs.x + obs.w));
+  const nearY = Math.max(obs.y, Math.min(m.y, obs.y + obs.h));
+  const dx = m.x - nearX, dy = m.y - nearY;
+  const dist = Math.hypot(dx, dy);
+  if (dist === 0 || dist >= R) return;
+
+  const nx = dx / dist, ny = dy / dist;
+  m.x += nx * (R - dist);
+  m.y += ny * (R - dist);
+
+  const dot = m.vx * nx + m.vy * ny;
+  if (dot < 0) {
+    m.vx -= 2 * dot * nx * 0.82;
+    m.vy -= 2 * dot * ny * 0.82;
+  }
+}
+
+function resolveCollision(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist === 0 || dist >= R * 2) return;
+
+  const nx = dx / dist, ny = dy / dist;
+  const overlap = R * 2 - dist;
+
+  const ma = a.type === 'heavy' ? 2.5 : 1;
+  const mb = b.type === 'heavy' ? 2.5 : 1;
+  const total = ma + mb;
+
+  // 겹침 해소 (질량 반비례)
+  a.x -= nx * overlap * (mb / total);
+  a.y -= ny * overlap * (mb / total);
+  b.x += nx * overlap * (ma / total);
+  b.y += ny * overlap * (ma / total);
+
+  const relV = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+  if (relV >= 0) return;
+
+  // 폭탄 감지
+  if (a.type === 'bomb' && !a.exploded && Math.abs(relV) > 1.5) {
+    a.exploded = true;
+    pendingExplosions.push(a);
+    return;
+  }
+  if (b.type === 'bomb' && !b.exploded && Math.abs(relV) > 1.5) {
+    b.exploded = true;
+    pendingExplosions.push(b);
+    return;
+  }
+
+  // 탄성 충돌 (질량 반영)
+  const va_n = a.vx * nx + a.vy * ny;
+  const vb_n = b.vx * nx + b.vy * ny;
+  const va_n_new = ((ma - mb) * va_n + 2 * mb * vb_n) / total;
+  const vb_n_new = ((mb - ma) * vb_n + 2 * ma * va_n) / total;
+  a.vx += (va_n_new - va_n) * nx; a.vy += (va_n_new - va_n) * ny;
+  b.vx += (vb_n_new - vb_n) * nx; b.vy += (vb_n_new - vb_n) * ny;
+}
+
+function triggerExplosion(bm) {
+  bm.type = 'normal'; // 폭발 후 일반 구슬로
+  const EXPLODE_R = 130, FORCE = 16;
+  bombFlashes.push({ x: bm.x, y: bm.y, r: R, maxR: EXPLODE_R, alpha: 0.8 });
+  for (const m of marbles) {
+    if (m === bm) continue;
+    const dx = m.x - bm.x, dy = m.y - bm.y;
+    const d = Math.hypot(dx, dy);
+    if (d < EXPLODE_R && d > 0) {
+      const f = FORCE * (1 - d / EXPLODE_R);
+      m.vx += (dx / d) * f;
+      m.vy += (dy / d) * f;
+    }
+  }
+}
+
+function showItemCollect(item) {
+  // 수집 이펙트용 플래시 (작은 흰 원)
+  bombFlashes.push({ x: item.x, y: item.y, r: 5, maxR: 40, alpha: 0.6, isItem: true });
+}
+
+function checkSettled() {
+  const allSlow = marbles.every(m => Math.abs(m.vx) < STOP_VEL && Math.abs(m.vy) < STOP_VEL);
+  if (!allSlow) { settledFrames = 0; return; }
+  settledFrames++;
+  if (settledFrames < 10) return;
+
+  for (const m of marbles) { m.vx = 0; m.vy = 0; }
+  settling = false;
+  settledFrames = 0;
+
+  const p1left = marbles.filter(m => m.owner === 1).length;
+  const p2left = marbles.filter(m => m.owner === 2).length;
+  updateScoreUI(p1left, p2left);
+
+  if (p1left === 0) { handleWin(2); return; }
+  if (p2left === 0) { handleWin(1); return; }
+
+  if (gameMode === 'online') {
+    if (currentPlayer === myColor) {
+      sendToOpponent({
+        type: 'sync',
+        marbles: marbles.map(m => ({ id: m.id, x: m.x, y: m.y, type: m.type })),
+        items: items.map(it => it.id),
+        powerups,
+        frozenPlayer,
+        multiShot: multiShotPending
+      });
+      nextTurn();
+    } else {
+      if (pendingSync) applySync(pendingSync);
+    }
+    return;
+  }
+
+  nextTurn();
+}
+
+// ══════════════════════════════════════════════
+//  턴 관리
+// ══════════════════════════════════════════════
+function nextTurn() {
+  if (multiShotPending) {
+    multiShotPending = false;
+    updateUI();
+    if (gameMode === 'ai' && currentPlayer === 2) setTimeout(makeAIMove, 700);
+    return;
+  }
+  currentPlayer = currentPlayer === 1 ? 2 : 1;
+  // 동결 처리
+  if (frozenPlayer !== 0 && frozenPlayer === currentPlayer) {
+    frozenPlayer = 0;
+    updateUI();
+    setTimeout(() => {
+      currentPlayer = currentPlayer === 1 ? 2 : 1;
+      updateUI();
+      if (gameMode === 'ai' && currentPlayer === 2) setTimeout(makeAIMove, 700);
+    }, 600);
+    return;
+  }
+  updateUI();
+  if (gameMode === 'ai' && currentPlayer === 2) setTimeout(makeAIMove, 700);
+}
+
+// ══════════════════════════════════════════════
+//  파워업 활성화
+// ══════════════════════════════════════════════
+function consumePowerup(player, baseSpeed) {
+  const q = powerups[player];
+  if (!q.length) return baseSpeed;
+  const pup = q.shift();
+  if (pup === 'speed') return baseSpeed * 1.6;
+  if (pup === 'multi') multiShotPending = true;
+  if (pup === 'freeze') frozenPlayer = player === 1 ? 2 : 1;
+  return baseSpeed;
+}
+
+// ══════════════════════════════════════════════
+//  AI
+// ══════════════════════════════════════════════
+function makeAIMove() {
+  if (gameOver || settling || currentPlayer !== 2) return;
+  const mine = marbles.filter(m => m.owner === 2);
+  const targets = marbles.filter(m => m.owner === 1);
+  if (!mine.length || !targets.length) return;
+
+  // 폭탄이 있으면 우선 사용
+  const bomb = mine.find(m => m.type === 'bomb');
+  const shooter = bomb || mine[Math.floor(Math.random() * mine.length)];
+
+  let nearest = targets[0], minD = Infinity;
+  for (const t of targets) {
+    const d = Math.hypot(t.x - shooter.x, t.y - shooter.y);
+    if (d < minD) { minD = d; nearest = t; }
+  }
+  const angle = Math.atan2(nearest.y - shooter.y, nearest.x - shooter.x);
+  const err = (Math.random() - 0.5) * (Math.PI / 5);
+  let speed = MAX_SPEED * (0.55 + Math.random() * 0.45);
+  speed = consumePowerup(2, speed);
+  shooter.vx = Math.cos(angle + err) * speed;
+  shooter.vy = Math.sin(angle + err) * speed;
+  settling = true; settledFrames = 0;
+}
+
+// ══════════════════════════════════════════════
+//  렌더링
+// ══════════════════════════════════════════════
+function render() {
+  ctx.clearRect(0, 0, BW, BH);
+  drawBoard();
+  drawObstacles();
+  drawItems();
+  if (dragInfo && !settling && !gameOver && !waitingForSync) drawAimGuide();
+  for (const m of marbles) drawMarble(m, dragInfo && dragInfo.marble === m);
+  drawBombFlashes();
+}
+
+function drawBoard() {
+  const bg = ctx.createLinearGradient(0, 0, BW, BH);
+  bg.addColorStop(0, '#d4eeef'); bg.addColorStop(1, '#b8dfe1');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, BW, BH);
+
+  ctx.fillStyle = 'rgba(229,62,62,0.07)';
+  ctx.fillRect(0, BH * 0.62, BW, BH * 0.38);
+  ctx.fillStyle = 'rgba(49,130,206,0.07)';
+  ctx.fillRect(0, 0, BW, BH * 0.38);
+
+  ctx.setLineDash([10, 8]);
+  ctx.strokeStyle = 'rgba(100,150,160,0.3)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, BH / 2); ctx.lineTo(BW, BH / 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = '#5a9ea8'; ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, BW - 3, BH - 3);
+
+  if (waitingForSync) {
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(0, 0, BW, BH);
+  }
+}
+
+function drawObstacles() {
+  for (const obs of obstacles) {
+    // 그림자
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+    const g = ctx.createLinearGradient(obs.x, obs.y, obs.x, obs.y + obs.h);
+    g.addColorStop(0, '#7a8fa3'); g.addColorStop(1, '#4a5f72');
+    ctx.fillStyle = g;
+    const rx = 6;
+    ctx.beginPath();
+    ctx.moveTo(obs.x + rx, obs.y);
+    ctx.lineTo(obs.x + obs.w - rx, obs.y);
+    ctx.quadraticCurveTo(obs.x + obs.w, obs.y, obs.x + obs.w, obs.y + rx);
+    ctx.lineTo(obs.x + obs.w, obs.y + obs.h - rx);
+    ctx.quadraticCurveTo(obs.x + obs.w, obs.y + obs.h, obs.x + obs.w - rx, obs.y + obs.h);
+    ctx.lineTo(obs.x + rx, obs.y + obs.h);
+    ctx.quadraticCurveTo(obs.x, obs.y + obs.h, obs.x, obs.y + obs.h - rx);
+    ctx.lineTo(obs.x, obs.y + rx);
+    ctx.quadraticCurveTo(obs.x, obs.y, obs.x + rx, obs.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    // 테두리
+    ctx.strokeStyle = '#5a6e7f'; ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // 하이라이트
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(obs.x + 4, obs.y + 4, obs.w - 8, obs.h * 0.35);
+  }
+}
+
+function drawItems() {
+  const t = Date.now();
+  for (const item of items) {
+    const def = ITEM_DEFS[item.type];
+    const pulse = 0.88 + 0.12 * Math.sin(t / 350 + item.id);
+    const r = 18 * pulse;
+
+    ctx.save();
+    ctx.shadowColor = def.color; ctx.shadowBlur = 14;
+
+    // 배경 원
+    ctx.beginPath();
+    ctx.arc(item.x, item.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = def.color + '38';
+    ctx.fill();
+    ctx.strokeStyle = def.color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // 이모지
+    ctx.font = '16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(def.emoji, item.x, item.y);
+  }
+}
+
+function drawMarble(m, isSelected) {
+  const { x, y, owner, type } = m;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 10;
+  ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 3;
+
+  const marbleR = type === 'heavy' ? R * 1.18 : R;
+  const g = ctx.createRadialGradient(x - marbleR * .35, y - marbleR * .35, marbleR * .05, x, y, marbleR);
+  if (owner === 1) {
+    if (type === 'bomb')  { g.addColorStop(0,'#fc8181'); g.addColorStop(.4,'#e53e3e'); g.addColorStop(1,'#4a0000'); }
+    else if (type === 'heavy') { g.addColorStop(0,'#feb2b2'); g.addColorStop(.4,'#c53030'); g.addColorStop(1,'#63171b'); }
+    else { g.addColorStop(0,'#fc8181'); g.addColorStop(.45,'#e53e3e'); g.addColorStop(1,'#742a2a'); }
+  } else {
+    if (type === 'bomb')  { g.addColorStop(0,'#63b3ed'); g.addColorStop(.4,'#3182ce'); g.addColorStop(1,'#1a2a6c'); }
+    else if (type === 'heavy') { g.addColorStop(0,'#90cdf4'); g.addColorStop(.4,'#2c5282'); g.addColorStop(1,'#1a365d'); }
+    else { g.addColorStop(0,'#63b3ed'); g.addColorStop(.45,'#3182ce'); g.addColorStop(1,'#1a365d'); }
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, marbleR, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.restore();
+
+  // 광택
+  const shine = ctx.createRadialGradient(x - marbleR * .38, y - marbleR * .42, 0, x - marbleR * .2, y - marbleR * .2, marbleR * .55);
+  shine.addColorStop(0, 'rgba(255,255,255,0.65)');
+  shine.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath(); ctx.arc(x, y, marbleR, 0, Math.PI * 2);
+  ctx.fillStyle = shine; ctx.fill();
+
+  // 특수 아이콘
+  if (type === 'bomb' || type === 'heavy') {
+    ctx.font = `${type === 'heavy' ? 14 : 13}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(type === 'bomb' ? '💣' : '⚓', x, y + 1);
+  }
+
+  // 선택 강조
+  if (isSelected) {
+    ctx.beginPath(); ctx.arc(x, y, marbleR + 5, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, marbleR + 7, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+}
+
+function drawBombFlashes() {
+  for (const f of bombFlashes) {
+    ctx.save();
+    ctx.globalAlpha = f.alpha;
+    if (f.isItem) {
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+    } else {
+      const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+      grad.addColorStop(0, 'rgba(255,220,60,0.9)');
+      grad.addColorStop(0.4, 'rgba(255,100,20,0.6)');
+      grad.addColorStop(1, 'rgba(255,50,0,0)');
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawAimGuide() {
+  const m = dragInfo.marble;
+  const mx = mousePos.x, my = mousePos.y;
+  const dx = m.x - mx, dy = m.y - my;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 5) return;
+
+  const power = Math.min(dist, MAX_DRAG) / MAX_DRAG;
+  const nx = dx / dist, ny = dy / dist;
+  const arrowLen = 80 + power * 60;
+
+  ctx.save();
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = `rgba(${m.owner === 1 ? '229,62,62' : '49,130,206'},0.45)`;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(mx, my); ctx.stroke();
+  ctx.setLineDash([]);
+
+  const ex = m.x + nx * arrowLen, ey = m.y + ny * arrowLen;
+  ctx.setLineDash([8, 6]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.setLineDash([]);
+
+  const ang = Math.atan2(ny, nx);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - 12 * Math.cos(ang - 0.4), ey - 12 * Math.sin(ang - 0.4));
+  ctx.lineTo(ex - 12 * Math.cos(ang + 0.4), ey - 12 * Math.sin(ang + 0.4));
+  ctx.closePath(); ctx.fill();
+
+  // 파워 원호
+  ctx.beginPath();
+  ctx.arc(m.x, m.y, R + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * power);
+  ctx.strokeStyle = power > .7 ? 'rgba(229,62,62,.8)' : power > .4 ? 'rgba(246,173,85,.8)' : 'rgba(72,187,120,.8)';
+  ctx.lineWidth = 4; ctx.stroke();
+  ctx.restore();
+}
+
+// ══════════════════════════════════════════════
+//  입력
+// ══════════════════════════════════════════════
+function canInteract() {
+  if (settling || gameOver || waitingForSync) return false;
+  if (gameMode === 'online') return currentPlayer === myColor;
+  return true;
+}
+
+canvas.addEventListener('mousedown', e => {
+  if (!canInteract()) return;
+  const pos = getCanvasPos(e);
+  for (const m of marbles) {
+    if (m.owner !== currentPlayer) continue;
+    if (Math.hypot(m.x - pos.x, m.y - pos.y) <= R * 1.3 + 4) {
+      dragInfo = { marble: m };
+      mousePos = pos;
+      return;
+    }
+  }
+});
+
+document.addEventListener('mousemove', e => {
+  if (!dragInfo) return;
+  mousePos = getCanvasPos(e);
+});
+
+document.addEventListener('mouseup', e => {
+  if (!dragInfo) return;
+  if (!canInteract()) { dragInfo = null; return; }
+
+  const pos = getCanvasPos(e);
+  const m = dragInfo.marble;
+  const dx = m.x - pos.x, dy = m.y - pos.y;
+  const dist = Math.hypot(dx, dy);
+  dragInfo = null;
+  if (dist < 8) return;
+
+  let speed = (Math.min(dist, MAX_DRAG) / MAX_DRAG) * MAX_SPEED;
+  speed = consumePowerup(currentPlayer, speed);
+
+  const nx = dx / dist, ny = dy / dist;
+  m.vx = nx * speed;
+  m.vy = ny * speed;
+  settling = true; settledFrames = 0;
+
+  if (gameMode === 'online') {
+    sendToOpponent({ type: 'shot', marbleId: m.id, vx: m.vx, vy: m.vy });
+  }
+});
+
+// 터치
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  canvas.dispatchEvent(new MouseEvent('mousedown', { clientX: t.clientX, clientY: t.clientY }));
+}, { passive: false });
+document.addEventListener('touchmove', e => {
+  if (!dragInfo) return;
+  e.preventDefault();
+  mousePos = getCanvasPos(e.touches[0]);
+}, { passive: false });
+document.addEventListener('touchend', e => {
+  if (!dragInfo) return;
+  e.preventDefault();
+  document.dispatchEvent(new MouseEvent('mouseup', {
+    clientX: e.changedTouches[0].clientX, clientY: e.changedTouches[0].clientY
+  }));
+}, { passive: false });
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (BW / rect.width),
+    y: (e.clientY - rect.top) * (BH / rect.height),
+  };
+}
+
+// ══════════════════════════════════════════════
+//  승리 처리
+// ══════════════════════════════════════════════
+function handleWin(winner) {
+  gameOver = true;
+  const isMe = gameMode === 'online' ? winner === myColor : winner === 1;
+  const name = gameMode === 'ai'
+    ? (winner === 1 ? '내가 이겼어요! 🎉' : 'AI 승리! 🤖')
+    : gameMode === 'online'
+    ? (isMe ? '내가 이겼어요! 🎉' : '상대방 승리!')
+    : (winner === 1 ? '1P 승리! 🎉' : '2P 승리! 🎉');
+  const p1left = marbles.filter(m => m.owner === 1).length;
+  const p2left = marbles.filter(m => m.owner === 2).length;
+  document.getElementById('ov-title').textContent = name;
+  document.getElementById('ov-desc').textContent = `빨강 ${p1left}개 · 파랑 ${p2left}개 남음`;
+  document.getElementById('overlay').classList.add('show');
+}
+
+function hideOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ══════════════════════════════════════════════
+//  UI 업데이트
+// ══════════════════════════════════════════════
+function updateUI() {
+  const dot = document.getElementById('turn-dot');
+  const txt = document.getElementById('turn-text');
+  if (currentPlayer === 1) {
+    dot.style.background = '#e53e3e';
+    if (gameMode === 'ai') txt.textContent = '내 차례 (빨강)';
+    else if (gameMode === 'online') txt.textContent = currentPlayer === myColor ? '내 차례 (빨강)' : '상대 차례 (빨강)';
+    else txt.textContent = '1P 차례 (빨강)';
+  } else {
+    dot.style.background = '#3182ce';
+    if (gameMode === 'ai') txt.textContent = 'AI 차례 (파랑)...';
+    else if (gameMode === 'online') txt.textContent = currentPlayer === myColor ? '내 차례 (파랑)' : '상대 차례 (파랑)';
+    else txt.textContent = '2P 차례 (파랑)';
+  }
+  updateScoreUI(
+    marbles.filter(m => m.owner === 1).length,
+    marbles.filter(m => m.owner === 2).length
+  );
+  updatePowerupBar();
+}
+
+function updateScoreUI(p1, p2) {
+  document.getElementById('p1-count').textContent = p1;
+  document.getElementById('p2-count').textContent = p2;
+}
+
+function updatePowerupBar() {
+  const bar = document.getElementById('powerup-bar');
+  const showPlayer = gameMode === 'online' ? myColor : currentPlayer;
+  const q = powerups[showPlayer];
+  if (!q || !q.length) {
+    bar.textContent = '';
+    return;
+  }
+  bar.innerHTML = '보유 아이템: ' + q.map(type => {
+    const def = ITEM_DEFS[type];
+    return `<span class="pup-badge ${type}">${def.emoji} ${def.label}</span>`;
+  }).join(' ');
+}
+</script>
+</body>
+</html>
