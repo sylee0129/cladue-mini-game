@@ -104,6 +104,17 @@
     #ov-score  { color: #e2e8f0; font-size: .95rem; }
     #ov-msg    { color: #a0aec0; font-size: .82rem; min-height: 1.2em; text-align: center; padding: 0 20px; }
     .ov-btns   { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+
+    /* 튜토리얼 팝업 */
+    #tutorial { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 200; align-items: center; justify-content: center; }
+    #tutorial.show { display: flex; }
+    #tutorial-box { background: #fff; border-radius: 18px; padding: 28px 32px; max-width: 380px; width: 92%; box-shadow: 0 8px 32px rgba(0,0,0,.18); }
+    #tutorial-box h2 { font-size: 1.3rem; color: #2d3748; margin-bottom: 16px; text-align: center; }
+    .tut-section { margin-bottom: 14px; }
+    .tut-section h3 { font-size: .82rem; font-weight: 700; color: #718096; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .tut-row { display: flex; align-items: flex-start; gap: 8px; font-size: .88rem; color: #2d3748; margin-bottom: 5px; line-height: 1.4; }
+    .tut-row .tut-icon { font-size: 1.1rem; flex-shrink: 0; width: 22px; text-align: center; }
+    .tut-btns { display: flex; gap: 8px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -113,17 +124,18 @@
   <h1>🧱 협동 벽돌 깨기</h1>
   <p>두 플레이어가 위아래 패들로 협력해 5개 레벨을 모두 클리어하세요!</p>
   <div class="mode-cards">
-    <div class="mode-card" onclick="startLocal()">
+    <div class="mode-card" onclick="showTutorial(() => startLocal())">
       <div class="icon">🎮</div>
       <div class="label">로컬 협동</div>
       <small>한 기기, 두 플레이어</small>
     </div>
-    <div class="mode-card" onclick="showRoomScreen()">
+    <div class="mode-card" onclick="showTutorial(() => showRoomScreen())">
       <div class="icon">🌐</div>
       <div class="label">온라인 협동</div>
       <small>친구와 원격으로</small>
     </div>
   </div>
+  <a href="index.html" class="btn btn-gray" style="margin-top:8px">🏠 게임 모음</a>
 </div>
 
 <!-- ── Room ────────────────────────────────────────────────────────────── -->
@@ -259,7 +271,7 @@ const PH = 12, PSPEED = 7;
 const BR = 8;
 const BKW = 48, BKH = 20, BKG = 4;
 const BKX0 = (CW - COLS * (BKW + BKG) + BKG) / 2;  // 34 — fixed horizontal
-const MAX_LIVES = 3;
+const MAX_LIVES = 5;
 const BRICK_COLORS = ['#fc8181','#f6ad55','#faf089','#68d391','#63b3ed','#b794f4','#f687b3'];
 
 // ── State ────────────────────────────────────────────────────────────────────
@@ -877,6 +889,49 @@ canvas.addEventListener('touchmove', e => {
 canvas.addEventListener('touchend', e => {
   if (e.touches.length === 0) { ptrA = null; ptrB = null; }
 });
+
+// ── 튜토리얼 팝업 ─────────────────────────────────────────────────────────────
+let pendingStart = null;
+
+function showTutorial(fn) {
+  pendingStart = fn;
+  document.getElementById('tutorial').classList.add('show');
+}
+function closeTutorial() {
+  document.getElementById('tutorial').classList.remove('show');
+  pendingStart = null;
+}
+function startFromTutorial() {
+  const fn = pendingStart;
+  closeTutorial();
+  if (fn) fn();
+}
 </script>
+
+<!-- 튜토리얼 팝업 -->
+<div id="tutorial">
+  <div id="tutorial-box">
+    <h2>🧱 게임 방법</h2>
+    <div class="tut-section">
+      <h3>목표</h3>
+      <div class="tut-row"><span class="tut-icon">🎯</span><span>위아래 패들로 공을 튕겨 <b>모든 벽돌 파괴</b> — 5레벨 클리어!</span></div>
+      <div class="tut-row"><span class="tut-icon">❤️</span><span>공을 놓치면 목숨 감소 — 5개 모두 잃으면 게임 오버</span></div>
+    </div>
+    <div class="tut-section">
+      <h3>조작법</h3>
+      <div class="tut-row"><span class="tut-icon" style="color:#e53e3e">▬</span><span><b>플레이어 A (하단 빨강)</b>: ← → 방향키 또는 마우스/터치</span></div>
+      <div class="tut-row"><span class="tut-icon" style="color:#3182ce">▬</span><span><b>플레이어 B (상단 파랑)</b>: Z / X 키 또는 마우스/터치</span></div>
+    </div>
+    <div class="tut-section">
+      <h3>레벨 시스템</h3>
+      <div class="tut-row"><span class="tut-icon">📈</span><span>레벨이 올라갈수록 패들이 작아지고 공 속도가 빨라짐</span></div>
+      <div class="tut-row"><span class="tut-icon">🏆</span><span>레벨 클리어 시 보너스 점수, 목숨은 이어짐</span></div>
+    </div>
+    <div class="tut-btns">
+      <button class="btn btn-green" onclick="startFromTutorial()">시작하기 ▶</button>
+      <button class="btn btn-gray" onclick="closeTutorial()">취소</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

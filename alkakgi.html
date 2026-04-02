@@ -148,6 +148,17 @@
     #overlay-box p { color: #718096; margin-bottom: 22px; font-size: .95rem; }
     .overlay-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
+    /* 튜토리얼 팝업 */
+    #tutorial { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 200; align-items: center; justify-content: center; }
+    #tutorial.show { display: flex; }
+    #tutorial-box { background: #fff; border-radius: 18px; padding: 28px 32px; max-width: 380px; width: 92%; box-shadow: 0 8px 32px rgba(0,0,0,.18); }
+    #tutorial-box h2 { font-size: 1.3rem; color: #2d3748; margin-bottom: 16px; text-align: center; }
+    .tut-section { margin-bottom: 14px; }
+    .tut-section h3 { font-size: .82rem; font-weight: 700; color: #718096; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .tut-row { display: flex; align-items: flex-start; gap: 8px; font-size: .88rem; color: #2d3748; margin-bottom: 5px; line-height: 1.4; }
+    .tut-row .tut-icon { font-size: 1.1rem; flex-shrink: 0; width: 22px; text-align: center; }
+    .tut-btns { display: flex; gap: 8px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+
     footer { margin: 14px 0 10px; font-size: .76rem; color: #a0aec0; }
   </style>
 </head>
@@ -160,17 +171,17 @@
   <h1>🎱 알까기</h1>
   <p class="subtitle">구슬을 튕겨 상대방 구슬을 모두 밀어내면 승리!</p>
   <div class="mode-cards">
-    <div class="mode-card" onclick="startGame('ai')">
+    <div class="mode-card" onclick="showTutorial(() => startGame('ai'))">
       <div class="icon">🤖</div>
       <h2>1인 모드</h2>
       <p>AI와 대결<br/>빨간 구슬로 먼저 시작</p>
     </div>
-    <div class="mode-card" onclick="startGame('local')">
+    <div class="mode-card" onclick="showTutorial(() => startGame('local'))">
       <div class="icon">👥</div>
       <h2>2인 로컬</h2>
       <p>같은 화면에서<br/>번갈아 대결</p>
     </div>
-    <div class="mode-card" onclick="showRoomScreen()">
+    <div class="mode-card" onclick="showTutorial(() => showRoomScreen())">
       <div class="icon">🌐</div>
       <h2>2인 온라인</h2>
       <p>방 코드로 친구와<br/>실시간 대전</p>
@@ -187,7 +198,7 @@
     ⚡ 속도 아이템 &nbsp;·&nbsp; 🎯 연속 발사 아이템 &nbsp;·&nbsp; ❄️ 상대 동결 아이템
   </div>
   <br/>
-  <a href="index.html" style="color:#4299e1;font-size:0.88rem;text-decoration:none">← 게임 목록으로</a>
+  <a href="index.html" class="btn btn-secondary">🏠 게임 모음</a>
 </div>
 
 <!-- ══════════════════════════════════════
@@ -269,6 +280,34 @@
   <div id="controls">
     <button class="btn btn-secondary" onclick="requestReset()">🔄 다시 시작</button>
     <button class="btn btn-danger" onclick="leaveGame()">← 나가기</button>
+  </div>
+</div>
+
+<!-- 튜토리얼 팝업 -->
+<div id="tutorial">
+  <div id="tutorial-box">
+    <h2>🎱 게임 방법</h2>
+    <div class="tut-section">
+      <h3>조작법</h3>
+      <div class="tut-row"><span class="tut-icon">🖱️</span><span>구슬 위에서 <b>드래그</b> → 반대 방향으로 발사</span></div>
+      <div class="tut-row"><span class="tut-icon">📱</span><span>모바일: 구슬 위에서 <b>터치 후 스와이프</b></span></div>
+      <div class="tut-row"><span class="tut-icon">🎯</span><span>상대방 구슬을 모두 판 밖으로 밀어내면 승리</span></div>
+    </div>
+    <div class="tut-section">
+      <h3>특수 구슬</h3>
+      <div class="tut-row"><span class="tut-icon">💣</span><span><b>폭탄 구슬</b> — 충돌 시 주변 구슬 폭발</span></div>
+      <div class="tut-row"><span class="tut-icon">⚓</span><span><b>무거운 구슬</b> — 잘 밀리지 않음</span></div>
+    </div>
+    <div class="tut-section">
+      <h3>아이템</h3>
+      <div class="tut-row"><span class="tut-icon">⚡</span><span><b>속도+</b> — 이번 턴 발사 속도 증가</span></div>
+      <div class="tut-row"><span class="tut-icon">🎯</span><span><b>연속 발사</b> — 이번 턴 2번 연속 발사</span></div>
+      <div class="tut-row"><span class="tut-icon">❄️</span><span><b>동결</b> — 상대방 다음 턴 건너뜀</span></div>
+    </div>
+    <div class="tut-btns">
+      <button class="btn btn-primary" onclick="startFromTutorial()">시작하기 ▶</button>
+      <button class="btn btn-secondary" onclick="closeTutorial()">취소</button>
+    </div>
   </div>
 </div>
 
@@ -647,6 +686,23 @@ function spawnItemsInto(arr) {
     } while (!ok && tries < 80);
     arr.push({ id: nextId++, x, y, type: types[i] });
   }
+}
+
+// ── 튜토리얼 팝업 ────────────────────────────────────────────────────────────
+let pendingStart = null;
+
+function showTutorial(fn) {
+  pendingStart = fn;
+  document.getElementById('tutorial').classList.add('show');
+}
+function closeTutorial() {
+  document.getElementById('tutorial').classList.remove('show');
+  pendingStart = null;
+}
+function startFromTutorial() {
+  const fn = pendingStart;
+  closeTutorial();
+  if (fn) fn();
 }
 
 function leaveGame() {
