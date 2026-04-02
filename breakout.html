@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>협동 벽돌 깨기</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #f0f4f8;
+      color: #2d3748;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 8px;
+      gap: 14px;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; }
+    p, small { color: #718096; font-size: 0.88rem; text-align: center; }
+
+    .screen { display: none; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
+    .screen.active { display: flex; }
+
+    .mode-cards { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+    .mode-card {
+      background: white; border-radius: 16px; padding: 28px 24px;
+      width: 168px; box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+      cursor: pointer; text-align: center; border: 2px solid transparent;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .mode-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+    .mode-card .icon  { font-size: 2.2rem; margin-bottom: 8px; }
+    .mode-card .label { font-weight: 700; font-size: 1rem; color: #2d3748; margin-bottom: 4px; }
+
+    .btn {
+      padding: 9px 22px; border-radius: 8px; font-size: 0.88rem;
+      font-weight: 600; border: none; cursor: pointer;
+      transition: transform .1s, opacity .1s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: #4299e1; color: white; }
+    .btn-green   { background: #38a169; color: white; }
+    .btn-gray    { background: #e2e8f0; color: #4a5568; }
+    .btn-danger  { background: #e53e3e; color: white; }
+    .btn-yellow  { background: #d69e2e; color: white; }
+
+    .card {
+      background: white; border-radius: 16px; padding: 24px 28px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+      width: min(360px, calc(100vw - 32px));
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .code-box {
+      background: #f7fafc; border-radius: 10px; padding: 14px;
+      font-size: 2.2rem; font-weight: 800; letter-spacing: 8px;
+      text-align: center; color: #4299e1; border: 2px dashed #bee3f8;
+      user-select: all; cursor: text;
+    }
+    .room-input {
+      padding: 10px 14px; border-radius: 8px; border: 2px solid #e2e8f0;
+      font-size: 1.1rem; font-weight: 700; letter-spacing: 4px;
+      text-align: center; width: 100%; outline: none; text-transform: uppercase;
+    }
+    .room-input:focus { border-color: #4299e1; }
+    .status-row { display: flex; align-items: center; gap: 8px; font-size: .88rem; color: #718096; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #f6ad55; flex-shrink: 0; animation: blink 1.2s infinite; }
+    .dot.on { background: #48bb78; animation: none; }
+    @keyframes blink { 0%,100%{opacity:1}50%{opacity:.4} }
+
+    #screen-game { gap: 8px; }
+    .hud {
+      display: flex; align-items: center; justify-content: space-between;
+      width: min(480px, calc(100vw - 16px)); padding: 0 4px; gap: 6px;
+    }
+    .role-pill { font-size: .72rem; font-weight: 700; padding: 4px 8px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
+    .role-a    { background: #fed7d7; color: #c53030; }
+    .role-b    { background: #bee3f8; color: #2b6cb0; }
+    .lives     { font-size: 1.05rem; letter-spacing: 1px; flex-shrink: 0; }
+    .lv-badge  {
+      font-size: .75rem; font-weight: 800; padding: 3px 10px; border-radius: 20px;
+      background: #2d3748; color: #fef08a; letter-spacing: .5px; white-space: nowrap;
+    }
+    .score-txt { font-weight: 700; color: #4299e1; font-size: .95rem; flex-shrink: 0; }
+
+    #board-wrap {
+      width: min(480px, calc(100vw - 16px));
+      box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+      border-radius: 10px; overflow: hidden; position: relative;
+    }
+    #canvas { width: 100%; height: auto; display: block; }
+
+    .hint { color: #a0aec0; font-size: .76rem; text-align: center; line-height: 1.8; }
+
+    #overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,.82);
+      display: none; flex-direction: column; align-items: center;
+      justify-content: center; gap: 10px; border-radius: 10px;
+    }
+    #overlay.show { display: flex; }
+    #ov-title  { font-size: 2.2rem; font-weight: 800; color: white; }
+    #ov-sub    { font-size: 1rem; color: #fef08a; font-weight: 700; }
+    #ov-score  { color: #e2e8f0; font-size: .95rem; }
+    #ov-msg    { color: #a0aec0; font-size: .82rem; min-height: 1.2em; text-align: center; padding: 0 20px; }
+    .ov-btns   { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+<!-- ── Mode Select ─────────────────────────────────────────────────────── -->
+<div id="screen-mode" class="screen active">
+  <h1>🧱 협동 벽돌 깨기</h1>
+  <p>두 플레이어가 위아래 패들로 협력해 5개 레벨을 모두 클리어하세요!</p>
+  <div class="mode-cards">
+    <div class="mode-card" onclick="startLocal()">
+      <div class="icon">🎮</div>
+      <div class="label">로컬 협동</div>
+      <small>한 기기, 두 플레이어</small>
+    </div>
+    <div class="mode-card" onclick="showRoomScreen()">
+      <div class="icon">🌐</div>
+      <div class="label">온라인 협동</div>
+      <small>친구와 원격으로</small>
+    </div>
+  </div>
+</div>
+
+<!-- ── Room ────────────────────────────────────────────────────────────── -->
+<div id="screen-room" class="screen">
+  <h2>온라인 방</h2>
+  <div class="card" id="card-initial">
+    <button class="btn btn-primary" onclick="createRoom()">방 만들기 (호스트)</button>
+    <div style="color:#a0aec0;text-align:center;font-size:.82rem">── 또는 ──</div>
+    <input class="room-input" id="join-input" placeholder="방 코드 6자리" maxlength="6">
+    <button class="btn btn-green" onclick="joinRoom()">참가하기</button>
+    <div id="join-err" style="color:#e53e3e;font-size:.82rem;display:none"></div>
+    <button class="btn btn-gray" onclick="showScreen('screen-mode')">← 뒤로</button>
+  </div>
+  <div class="card" id="card-hosting" style="display:none">
+    <div style="font-size:.9rem;color:#718096">방 코드를 친구에게 알려주세요</div>
+    <div class="code-box" id="room-code">------</div>
+    <div class="status-row">
+      <span class="dot" id="host-dot"></span>
+      <span id="host-status">상대방을 기다리는 중...</span>
+    </div>
+    <button class="btn btn-gray" onclick="leaveRoom()">취소</button>
+  </div>
+  <div class="card" id="card-joining" style="display:none">
+    <div class="status-row" style="justify-content:center">
+      <span class="dot" id="join-dot"></span>
+      <span id="join-status">연결 중...</span>
+    </div>
+    <button class="btn btn-gray" onclick="leaveRoom()">취소</button>
+  </div>
+</div>
+
+<!-- ── Game ────────────────────────────────────────────────────────────── -->
+<div id="screen-game" class="screen">
+  <div class="hud">
+    <span id="role-pill" class="role-pill role-a">A</span>
+    <span class="lives" id="lives-el">❤️❤️❤️</span>
+    <span class="lv-badge" id="lv-el">LV 1</span>
+    <span class="score-txt" id="score-el">0점</span>
+  </div>
+  <div id="board-wrap">
+    <canvas id="canvas" width="480" height="560"></canvas>
+    <div id="overlay">
+      <div id="ov-title"></div>
+      <div id="ov-sub"></div>
+      <div id="ov-score"></div>
+      <div id="ov-msg"></div>
+      <div class="ov-btns">
+        <button class="btn btn-green"  id="ov-action" onclick="requestAction()">다음 레벨</button>
+        <button class="btn btn-danger" onclick="leaveGame()">나가기</button>
+      </div>
+    </div>
+  </div>
+  <div class="hint" id="hint-el"></div>
+  <button class="btn btn-gray" style="margin-top:2px" onclick="leaveGame()">나가기</button>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+
+// ── Canvas ───────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx    = canvas.getContext('2d');
+const CW = 480, CH = 560;
+
+// ── Level Definitions ────────────────────────────────────────────────────────
+// pattern: array of strings, '1'=brick '0'=empty
+// speed: initial ball speed, pw: paddle width, bonus: score bonus on clear
+const LEVELS = [
+  {
+    name: '레벨 1',  desc: '기초 훈련',
+    pattern: [
+      '11111111',
+      '11111111',
+      '11111111',
+      '11111111',
+      '11111111',
+    ],
+    speed: 5, pw: 100, bonus: 100,
+  },
+  {
+    name: '레벨 2',  desc: '빈 공간',
+    pattern: [
+      '11111111',
+      '10000001',
+      '11111111',
+      '10000001',
+      '11111111',
+    ],
+    speed: 5.5, pw: 96, bonus: 150,
+  },
+  {
+    name: '레벨 3',  desc: '다이아몬드',
+    pattern: [
+      '00111100',
+      '01111110',
+      '11111111',
+      '11111111',
+      '01111110',
+      '00111100',
+    ],
+    speed: 6, pw: 90, bonus: 200,
+  },
+  {
+    name: '레벨 4',  desc: '체커보드',
+    pattern: [
+      '10101010',
+      '01010101',
+      '10101010',
+      '01010101',
+      '10101010',
+    ],
+    speed: 6.5, pw: 84, bonus: 250,
+  },
+  {
+    name: '레벨 5',  desc: '최후의 도전',
+    pattern: [
+      '11111111',
+      '10100101',
+      '11111111',
+      '01011010',
+      '11111111',
+      '10100101',
+      '11111111',
+    ],
+    speed: 7, pw: 78, bonus: 400,
+  },
+];
+
+const TOTAL_LEVELS = LEVELS.length;
+const COLS = 8;
+const PH = 12, PSPEED = 7;
+const BR = 8;
+const BKW = 48, BKH = 20, BKG = 4;
+const BKX0 = (CW - COLS * (BKW + BKG) + BKG) / 2;  // 34 — fixed horizontal
+const MAX_LIVES = 3;
+const BRICK_COLORS = ['#fc8181','#f6ad55','#faf089','#68d391','#63b3ed','#b794f4','#f687b3'];
+
+// ── State ────────────────────────────────────────────────────────────────────
+let mode   = null;   // 'local' | 'online'
+let myRole = null;   // 'A' | 'B'  (null = local, controls both)
+let isHost = false;
+
+// Per-level dynamic values (set by loadLevel)
+let levelRows, levelSpeed, levelPW, bky0;
+
+let ball, pA, pB, bricks;
+let lives, score, dead, won;
+let currentLevel = 0;
+let animId  = null;
+let effects = [];   // expanding ring effects on brick hit
+
+let keys  = {};
+let ptrA  = null;
+let ptrB  = null;
+
+let peer = null, conn = null;
+let pendingAction = false;   // waiting for opponent to confirm next action
+let syncTick = 0;
+
+// ── Screen ───────────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showRoomScreen() {
+  showScreen('screen-room');
+  document.getElementById('card-initial').style.display = '';
+  document.getElementById('card-hosting').style.display = 'none';
+  document.getElementById('card-joining').style.display = 'none';
+  document.getElementById('join-err').style.display     = 'none';
+}
+
+// ── PeerJS ───────────────────────────────────────────────────────────────────
+function makePeer(id) {
+  const cfg = {
+    host: window.location.hostname || 'localhost',
+    path: '/peerjs', debug: 0,
+    secure: window.location.protocol === 'https:',
+    config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+  };
+  const port = parseInt(window.location.port);
+  if (port) cfg.port = port;
+  return id ? new Peer(id, cfg) : new Peer(cfg);
+}
+
+function createRoom() {
+  const code = Math.random().toString(36).substr(2, 6).toUpperCase();
+  document.getElementById('card-initial').style.display  = 'none';
+  document.getElementById('card-hosting').style.display  = '';
+  document.getElementById('room-code').textContent       = code;
+  document.getElementById('host-dot').className          = 'dot';
+  document.getElementById('host-status').textContent     = '상대방을 기다리는 중...';
+
+  peer = makePeer('BREAKOUT-' + code);
+  peer.on('connection', c => { conn = c; setupConn(true); });
+  peer.on('error', e => { document.getElementById('host-status').textContent = '오류: ' + e.type; });
+}
+
+function joinRoom() {
+  const code = document.getElementById('join-input').value.trim().toUpperCase();
+  if (code.length !== 6) { showJoinErr('6자리 코드를 입력해주세요'); return; }
+
+  document.getElementById('card-initial').style.display  = 'none';
+  document.getElementById('card-joining').style.display  = '';
+  document.getElementById('join-dot').className          = 'dot';
+  document.getElementById('join-status').textContent     = '연결 중...';
+
+  peer = makePeer();
+  peer.on('open', () => {
+    conn = peer.connect('BREAKOUT-' + code, { reliable: false });
+    conn.on('open',  () => setupConn(false));
+    conn.on('error', () => showJoinErr('연결에 실패했습니다'));
+  });
+  peer.on('error', () => showJoinErr('방을 찾을 수 없습니다. 코드를 확인해주세요.'));
+}
+
+function showJoinErr(msg) {
+  document.getElementById('join-err').textContent       = msg;
+  document.getElementById('join-err').style.display     = '';
+  document.getElementById('card-initial').style.display = '';
+  document.getElementById('card-joining').style.display = 'none';
+}
+
+function setupConn(asHost) {
+  isHost = asHost;
+  mode   = 'online';
+  myRole = asHost ? 'A' : 'B';
+  conn.on('data',  onData);
+  conn.on('close', onDisconnect);
+
+  if (asHost) {
+    document.getElementById('host-dot').className      = 'dot on';
+    document.getElementById('host-status').textContent = '연결됨! 게임 시작 중...';
+    setTimeout(() => {
+      currentLevel = 0;
+      initLevel(0, MAX_LIVES, 0);
+      showScreen('screen-game');
+      updateUI();
+      send({ type: 'init', lv: 0, lives: MAX_LIVES, score: 0, bricks: flatBricks() });
+    }, 500);
+  } else {
+    document.getElementById('join-dot').className      = 'dot on';
+    document.getElementById('join-status').textContent = '연결됨! 게임 대기 중...';
+  }
+}
+
+function leaveRoom() {
+  if (peer) { peer.destroy(); peer = null; }
+  conn = null;
+  showRoomScreen();
+}
+
+function send(data) { if (conn && conn.open) conn.send(data); }
+
+// ── Network Data Handler ──────────────────────────────────────────────────────
+function onData(d) {
+  if (d.type === 'init') {
+    // Guest receives new level state from host
+    currentLevel = d.lv;
+    initLevel(d.lv, d.lives, d.score, d.bricks);
+    showScreen('screen-game');
+    updateUI();
+
+  } else if (d.type === 'paddle') {
+    if (myRole === 'A') pB.x = clampPX(d.x, pB.w);
+    else                pA.x = clampPX(d.x, pA.w);
+
+  } else if (d.type === 'sync') {
+    if (myRole === 'B') {
+      ball.x = d.bx; ball.y = d.by; ball.vx = d.bvx; ball.vy = d.bvy;
+      pA.x   = d.pax;
+      lives  = d.lv;
+      score  = d.sc;
+      applyBricks(d.br);
+      updateHUD();
+      if (d.ov === 1) { dead = true; showOverlay(); }
+      if (d.ov === 2) { won  = true; showOverlay(); }
+    }
+
+  } else if (d.type === 'effect') {
+    effects.push({ x: d.x, y: d.y, r: 8, alpha: 0.9, color: d.c });
+
+  } else if (d.type === 'roundAction') {
+    // Opponent triggered an action (advance or restart)
+    if (pendingAction) {
+      pendingAction = false;
+      hideOverlay();
+      executeAction(d.action);
+    } else {
+      pendingAction = true;
+      document.getElementById('ov-msg').textContent =
+        d.action === 'advance' ? '상대방이 준비됨 — 다음 레벨 버튼을 눌러주세요!'
+                               : '상대방이 준비됨 — 다시 시작 버튼을 눌러주세요!';
+    }
+  }
+}
+
+function onDisconnect() {
+  if (mode !== 'online') return;
+  document.getElementById('ov-title').textContent = '연결 끊김';
+  document.getElementById('ov-sub').textContent   = '';
+  document.getElementById('ov-score').textContent  = '상대방이 연결을 종료했습니다';
+  document.getElementById('ov-msg').textContent    = '';
+  dead = true;
+  showOverlay();
+}
+
+// ── Level Loading ─────────────────────────────────────────────────────────────
+function loadLevel(lv) {
+  const cfg   = LEVELS[lv];
+  levelRows   = cfg.pattern.length;
+  levelSpeed  = cfg.speed;
+  levelPW     = cfg.pw;
+  bky0        = (CH - levelRows * (BKH + BKG) + BKG) / 2;
+}
+
+// Build bricks from level pattern (or from remote flat array)
+function makeBricks(lv, remoteFlatArr) {
+  const pat = LEVELS[lv].pattern;
+  return Array.from({ length: pat.length }, (_, r) =>
+    Array.from({ length: COLS }, (_, c) =>
+      remoteFlatArr ? !!remoteFlatArr[r * COLS + c] : pat[r][c] === '1'
+    )
+  );
+}
+
+// ── Game Init ─────────────────────────────────────────────────────────────────
+function initLevel(lv, startLives, startScore, remoteBricks) {
+  loadLevel(lv);
+  lives = startLives;
+  score = startScore;
+  dead  = false;
+  won   = false;
+  pendingAction = false;
+  effects  = [];
+  syncTick = 0;
+
+  pA = { x: CW / 2 - levelPW / 2, y: CH - 28, w: levelPW, h: PH };
+  pB = { x: CW / 2 - levelPW / 2, y: 16,       w: levelPW, h: PH };
+
+  resetBall();
+  bricks = makeBricks(lv, remoteBricks);
+
+  if (animId) cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
+}
+
+function resetBall() {
+  const angleDeg = 45 + Math.random() * 30;
+  const a  = angleDeg * Math.PI / 180;
+  ball = {
+    x: CW / 2, y: CH / 2, r: BR,
+    vx: Math.cos(a) * levelSpeed * (Math.random() < 0.5 ? 1 : -1),
+    vy: Math.sin(a) * levelSpeed * (Math.random() < 0.5 ? 1 : -1)
+  };
+}
+
+// ── Main Loop ─────────────────────────────────────────────────────────────────
+function loop() {
+  handleInput();
+
+  if (!dead && !won && (mode !== 'online' || isHost)) {
+    updatePhysics();
+
+    if (mode === 'online') {
+      syncTick++;
+      if (syncTick >= 3) {
+        syncTick = 0;
+        send({
+          type: 'sync',
+          bx: ball.x, by: ball.y, bvx: ball.vx, bvy: ball.vy,
+          pax: pA.x, lv: lives, sc: score, br: flatBricks(),
+          ov: dead ? 1 : (won ? 2 : 0)
+        });
+      }
+    }
+  }
+
+  effects = effects.filter(e => { e.r += 2.5; e.alpha -= 0.06; return e.alpha > 0; });
+  render();
+  animId = requestAnimationFrame(loop);
+}
+
+// ── Input ─────────────────────────────────────────────────────────────────────
+function handleInput() {
+  if (mode === 'local') {
+    if (keys['ArrowLeft'])       pA.x = clampPX(pA.x - PSPEED, pA.w);
+    if (keys['ArrowRight'])      pA.x = clampPX(pA.x + PSPEED, pA.w);
+    if (keys['z'] || keys['Z']) pB.x = clampPX(pB.x - PSPEED, pB.w);
+    if (keys['x'] || keys['X']) pB.x = clampPX(pB.x + PSPEED, pB.w);
+    if (ptrA !== null) pA.x = clampPX(ptrA - pA.w / 2, pA.w);
+    if (ptrB !== null) pB.x = clampPX(ptrB - pB.w / 2, pB.w);
+  } else {
+    const myP   = myRole === 'A' ? pA : pB;
+    const myPtr = myRole === 'A' ? ptrA : ptrB;
+    const prev  = myP.x;
+    if (keys['ArrowLeft'])  myP.x = clampPX(myP.x - PSPEED, myP.w);
+    if (keys['ArrowRight']) myP.x = clampPX(myP.x + PSPEED, myP.w);
+    if (myPtr !== null) myP.x = clampPX(myPtr - myP.w / 2, myP.w);
+    if (myP.x !== prev) send({ type: 'paddle', x: myP.x });
+  }
+}
+
+// ── Physics ───────────────────────────────────────────────────────────────────
+function updatePhysics() {
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+
+  // Side walls
+  if (ball.x - ball.r < 0)  { ball.x = ball.r;       ball.vx =  Math.abs(ball.vx); }
+  if (ball.x + ball.r > CW) { ball.x = CW - ball.r;  ball.vx = -Math.abs(ball.vx); }
+
+  // Paddle A (bottom)
+  if (ball.vy > 0
+    && ball.y + ball.r >= pA.y
+    && ball.y + ball.r <= pA.y + pA.h + PSPEED
+    && ball.x > pA.x - ball.r && ball.x < pA.x + pA.w + ball.r) {
+    ball.y  = pA.y - ball.r;
+    ball.vy = -Math.abs(ball.vy);
+    ball.vx = ((ball.x - (pA.x + pA.w / 2)) / (pA.w / 2)) * levelSpeed * 0.85;
+    normSpeed();
+  }
+
+  // Paddle B (top)
+  if (ball.vy < 0
+    && ball.y - ball.r <= pB.y + pB.h
+    && ball.y - ball.r >= pB.y - PSPEED
+    && ball.x > pB.x - ball.r && ball.x < pB.x + pB.w + ball.r) {
+    ball.y  = pB.y + pB.h + ball.r;
+    ball.vy = Math.abs(ball.vy);
+    ball.vx = ((ball.x - (pB.x + pB.w / 2)) / (pB.w / 2)) * levelSpeed * 0.85;
+    normSpeed();
+  }
+
+  // Miss
+  if (ball.y + ball.r < 0 || ball.y - ball.r > CH) {
+    loseLife();
+    return;
+  }
+
+  // Brick collisions
+  let hitBrick = false;
+  outer:
+  for (let r = 0; r < levelRows; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (!bricks[r][c]) continue;
+      const bx = BKX0 + c * (BKW + BKG);
+      const by = bky0 + r * (BKH + BKG);
+      if (ball.x + ball.r > bx && ball.x - ball.r < bx + BKW &&
+          ball.y + ball.r > by && ball.y - ball.r < by + BKH) {
+        bricks[r][c] = false;
+        score += 10;
+        hitBrick = true;
+
+        const ex = bx + BKW / 2, ey = by + BKH / 2;
+        const ec = BRICK_COLORS[r % BRICK_COLORS.length];
+        effects.push({ x: ex, y: ey, r: 8, alpha: 0.9, color: ec });
+        if (mode === 'online') send({ type: 'effect', x: ex, y: ey, c: ec });
+
+        const ol = ball.x + ball.r - bx, or_ = bx + BKW - (ball.x - ball.r);
+        const ot = ball.y + ball.r - by, ob  = by + BKH - (ball.y - ball.r);
+        const mi = Math.min(ol, or_, ot, ob);
+        if (mi === ot || mi === ob) ball.vy = -ball.vy;
+        else                        ball.vx = -ball.vx;
+        updateHUD();
+        break outer;
+      }
+    }
+  }
+
+  // Level clear check
+  if (hitBrick && !bricks.some(row => row.includes(true))) {
+    score += LEVELS[currentLevel].bonus;
+    won = true;
+    showOverlay();
+    if (mode === 'online') sendFinalSync(2);
+    updateHUD();
+  }
+}
+
+function loseLife() {
+  lives--;
+  updateHUD();
+  if (lives <= 0) {
+    dead = true;
+    showOverlay();
+    if (mode === 'online') sendFinalSync(1);
+  } else {
+    resetBall();
+  }
+}
+
+function normSpeed() {
+  const s      = Math.hypot(ball.vx, ball.vy);
+  const target = levelSpeed + score / 300;
+  const minVY  = target * 0.35;
+  if (Math.abs(ball.vy) < minVY) {
+    ball.vy = (ball.vy >= 0 ? 1 : -1) * minVY;
+    ball.vx = (ball.vx >= 0 ? 1 : -1) * Math.sqrt(Math.max(0, target * target - minVY * minVY));
+  } else {
+    ball.vx = ball.vx / s * target;
+    ball.vy = ball.vy / s * target;
+  }
+}
+
+function sendFinalSync(ov) {
+  send({ type: 'sync', bx: ball.x, by: ball.y, bvx: 0, bvy: 0, pax: pA.x, lv: lives, sc: score, br: flatBricks(), ov });
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────────
+function render() {
+  ctx.fillStyle = '#1a202c';
+  ctx.fillRect(0, 0, CW, CH);
+
+  // Level name watermark
+  ctx.save();
+  ctx.globalAlpha = 0.06;
+  ctx.font = 'bold 64px Segoe UI';
+  ctx.fillStyle = 'white';
+  ctx.textAlign = 'center';
+  ctx.fillText(LEVELS[currentLevel].name, CW / 2, CH / 2 + 22);
+  ctx.restore();
+
+  // Center guide line
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1; ctx.setLineDash([6, 10]);
+  ctx.beginPath(); ctx.moveTo(0, CH / 2); ctx.lineTo(CW, CH / 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Bricks
+  for (let r = 0; r < levelRows; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (!bricks[r][c]) continue;
+      const bx = BKX0 + c * (BKW + BKG);
+      const by = bky0 + r * (BKH + BKG);
+      ctx.fillStyle = BRICK_COLORS[r % BRICK_COLORS.length];
+      rrect(bx, by, BKW, BKH, 4); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      rrect(bx + 3, by + 3, BKW - 6, 5, 2); ctx.fill();
+    }
+  }
+
+  // Hit effects
+  effects.forEach(e => {
+    ctx.globalAlpha = e.alpha;
+    ctx.strokeStyle = e.color;
+    ctx.lineWidth   = 2.5;
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  // Paddles
+  drawPaddle(pA, '#c53030', '#fc8181', myRole === 'A' || mode === 'local');
+  drawPaddle(pB, '#2b6cb0', '#63b3ed', myRole === 'B' || mode === 'local');
+
+  // Ball
+  ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 16;
+  const bg = ctx.createRadialGradient(ball.x - 2, ball.y - 2, 1, ball.x, ball.y, ball.r);
+  bg.addColorStop(0, '#fff'); bg.addColorStop(0.45, '#fef08a'); bg.addColorStop(1, '#ca8a04');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Player labels
+  ctx.font = '11px Segoe UI';
+  ctx.fillStyle = 'rgba(252,129,129,0.5)';
+  ctx.fillText('플레이어 A' + (myRole === 'A' ? ' (나)' : ''), 8, CH - 8);
+  ctx.fillStyle = 'rgba(99,179,237,0.5)';
+  ctx.fillText('플레이어 B' + (myRole === 'B' ? ' (나)' : ''), 8, 12);
+
+  // Remaining brick count
+  const left = bricks.flat().filter(Boolean).length;
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'right';
+  ctx.fillText('남은 벽돌: ' + left, CW - 8, CH / 2 - 5);
+  ctx.textAlign = 'left';
+}
+
+function drawPaddle(p, dark, light, isMe) {
+  const g = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+  g.addColorStop(0, light); g.addColorStop(1, dark);
+  if (isMe) { ctx.shadowColor = dark; ctx.shadowBlur = 12; }
+  ctx.fillStyle = g;
+  rrect(p.x, p.y, p.w, p.h, 6); ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function rrect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r); ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r); ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r); ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+}
+
+// ── HUD & Overlay ─────────────────────────────────────────────────────────────
+function updateHUD() {
+  document.getElementById('lives-el').textContent = '❤️'.repeat(lives) + '🖤'.repeat(Math.max(0, MAX_LIVES - lives));
+  document.getElementById('score-el').textContent = score + '점';
+  document.getElementById('lv-el').textContent    = 'LV ' + (currentLevel + 1);
+}
+
+function updateUI() {
+  const pill = document.getElementById('role-pill');
+  const hint = document.getElementById('hint-el');
+  if (mode === 'local') {
+    pill.textContent = 'A:← →  B:Z/X';
+    pill.className   = 'role-pill role-a';
+    hint.innerHTML   = '플레이어 A (하단 빨강): ← → 방향키 또는 마우스/터치 (화면 하단)<br>플레이어 B (상단 파랑): Z / X 키 또는 마우스/터치 (화면 상단)';
+  } else if (myRole === 'A') {
+    pill.textContent = '하단 패들 (A)';
+    pill.className   = 'role-pill role-a';
+    hint.textContent = '내 패들 (빨강 하단): ← → 방향키 또는 마우스/터치';
+  } else {
+    pill.textContent = '상단 패들 (B)';
+    pill.className   = 'role-pill role-b';
+    hint.textContent = '내 패들 (파랑 상단): ← → 방향키 또는 마우스/터치';
+  }
+  updateHUD();
+}
+
+function showOverlay() {
+  const lv = LEVELS[currentLevel];
+  if (won) {
+    const isLast = currentLevel >= TOTAL_LEVELS - 1;
+    document.getElementById('ov-title').textContent  = isLast ? '🏆 전체 클리어!' : '🎉 레벨 클리어!';
+    document.getElementById('ov-sub').textContent    = isLast ? '모든 레벨을 완주했습니다!' : lv.name + ' 완료 — ' + lv.bonus + '점 보너스!';
+    document.getElementById('ov-score').textContent  = '총 점수: ' + score;
+    document.getElementById('ov-action').textContent = isLast ? '처음부터 다시' : '다음 레벨 →';
+    document.getElementById('ov-action').className   = isLast ? 'btn btn-yellow' : 'btn btn-green';
+  } else {
+    document.getElementById('ov-title').textContent  = '💀 게임 오버';
+    document.getElementById('ov-sub').textContent    = lv.name + ' 실패';
+    document.getElementById('ov-score').textContent  = '점수: ' + score;
+    document.getElementById('ov-action').textContent = '레벨 1부터 다시';
+    document.getElementById('ov-action').className   = 'btn btn-danger';
+  }
+  document.getElementById('ov-msg').textContent = '';
+  document.getElementById('overlay').classList.add('show');
+}
+function hideOverlay() { document.getElementById('overlay').classList.remove('show'); }
+
+// ── Action System (level advance / restart) ───────────────────────────────────
+function requestAction() {
+  const isLast = currentLevel >= TOTAL_LEVELS - 1;
+  const action = (won && !isLast) ? 'advance' : 'restart';
+
+  send({ type: 'roundAction', action });
+
+  if (mode === 'local' || pendingAction) {
+    pendingAction = false;
+    hideOverlay();
+    executeAction(action);
+  } else {
+    pendingAction = true;
+    document.getElementById('ov-action').textContent = '준비 완료 ✓';
+    document.getElementById('ov-msg').textContent    = '상대방의 준비를 기다리는 중...';
+  }
+}
+
+function executeAction(action) {
+  if (action === 'advance') {
+    // Next level — carry over lives and score
+    currentLevel++;
+    if (mode === 'local') {
+      initLevel(currentLevel, lives, score);
+      updateUI();
+    } else if (isHost) {
+      initLevel(currentLevel, lives, score);
+      updateUI();
+      send({ type: 'init', lv: currentLevel, lives, score, bricks: flatBricks() });
+    }
+  } else {
+    // Full restart from level 1
+    currentLevel = 0;
+    if (mode === 'local') {
+      initLevel(0, MAX_LIVES, 0);
+      updateUI();
+    } else if (isHost) {
+      initLevel(0, MAX_LIVES, 0);
+      updateUI();
+      send({ type: 'init', lv: 0, lives: MAX_LIVES, score: 0, bricks: flatBricks() });
+    }
+    // guest waits for 'init' from host in online mode
+  }
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function clampPX(x, pw) { return Math.max(0, Math.min(CW - pw, x)); }
+
+function flatBricks() {
+  const arr = [];
+  for (let r = 0; r < levelRows; r++)
+    for (let c = 0; c < COLS; c++) arr.push(bricks[r][c] ? 1 : 0);
+  return arr;
+}
+
+function applyBricks(arr) {
+  for (let r = 0; r < levelRows; r++)
+    for (let c = 0; c < COLS; c++) bricks[r][c] = !!arr[r * COLS + c];
+}
+
+function canvasX(cx) { const rc = canvas.getBoundingClientRect(); return (cx - rc.left) * CW / rc.width; }
+function canvasY(cy) { const rc = canvas.getBoundingClientRect(); return (cy - rc.top)  * CH / rc.height; }
+
+// ── Game Entry Points ──────────────────────────────────────────────────────────
+function startLocal() {
+  mode = 'local'; myRole = null;
+  currentLevel = 0;
+  initLevel(0, MAX_LIVES, 0);
+  updateUI(); showScreen('screen-game');
+}
+
+function leaveGame() {
+  if (animId) { cancelAnimationFrame(animId); animId = null; }
+  if (peer)   { peer.destroy(); peer = null; }
+  conn = null; mode = null; myRole = null;
+  hideOverlay(); showScreen('screen-mode');
+}
+
+// ── Input Events ──────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => { keys[e.key] = true; });
+document.addEventListener('keyup',   e => { keys[e.key] = false; });
+
+canvas.addEventListener('mousemove', e => {
+  const x = canvasX(e.clientX), y = canvasY(e.clientY);
+  if (mode === 'local') {
+    if (y > CH / 2) { ptrA = x; ptrB = null; }
+    else            { ptrB = x; ptrA = null; }
+  } else if (myRole === 'A') { ptrA = x; ptrB = null; }
+  else                       { ptrB = x; ptrA = null; }
+});
+canvas.addEventListener('mouseleave', () => { ptrA = null; ptrB = null; });
+
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  Array.from(e.touches).forEach(t => {
+    const x = canvasX(t.clientX), y = canvasY(t.clientY);
+    if (mode === 'local') {
+      if (y > CH / 2) ptrA = x; else ptrB = x;
+    } else if (myRole === 'A') { ptrA = x; }
+    else                       { ptrB = x; }
+  });
+}, { passive: false });
+canvas.addEventListener('touchend', e => {
+  if (e.touches.length === 0) { ptrA = null; ptrB = null; }
+});
+</script>
+</body>
+</html>

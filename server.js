@@ -13,9 +13,11 @@ app.get('/health', (_, res) => res.json({ status: 'ok' }));
 
 const httpServer = app.listen(PORT, () => {
   console.log('\n🎮 게임 서버 실행 중!');
-  console.log(`   게임:     http://localhost:${PORT}/gomoku.html`);
-  console.log(`   PeerJS:   http://localhost:${PORT}/peerjs`);
-  console.log(`   상태확인: http://localhost:${PORT}/health\n`);
+  console.log(`   오목:       http://localhost:${PORT}/gomoku.html`);
+  console.log(`   알까기:     http://localhost:${PORT}/alkakgi.html`);
+  console.log(`   벽돌 깨기:  http://localhost:${PORT}/breakout.html`);
+  console.log(`   PeerJS:     http://localhost:${PORT}/peerjs`);
+  console.log(`   상태확인:   http://localhost:${PORT}/health\n`);
 });
 
 // PeerJS 중계 서버
